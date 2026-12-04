@@ -1,18 +1,22 @@
 ---
+# Dotfiles mit yadm. Das Repo liegt seit yadm 3 unter ~/.local/share/yadm/repo.git.
+- name: Dotfiles
+  when: dotfiles_repo_url | default('', true) | length > 0
+  block:
+    - name: Dotfiles - yadm installieren
+      community.general.homebrew:
+        name: yadm
+        state: present
 
-- name: Ensure yadm is installed.
-  homebrew:
-    name: yadm
-    state: latest
-  when: dotfiles_repo_url != None
+    # --no-bootstrap: ein Bootstrap-Skript im Repo würde sonst interaktiv nachfragen.
+    - name: Dotfiles - Repo klonen
+      ansible.builtin.command:
+        argv: [yadm, clone, --no-bootstrap, "{{ dotfiles_repo_url }}"]
+        creates: "{{ ansible_facts.user_dir }}/.local/share/yadm/repo.git"
+      register: __dotfiles_clone
 
-- name: Fetch dotfiles.
-  shell: yadm clone {{ dotfiles_repo_url }}
-  args:
-    creates: "~/.yadm/repo.git"
-  register: yadm_clone_result
-  when: dotfiles_repo_url != None
-
-- name: Overwrite local changes, if needed.
-  shell: yadm reset --hard
-  when: dotfiles_repo_url != None and yadm_clone_result.changed
+    # Vorhandene Dateien (z. B. eine von macOS angelegte .zshrc) bleiben beim Klonen stehen.
+    # Nur direkt nach dem ersten Klonen durch die Versionen aus dem Repo ersetzen.
+    - name: Dotfiles - vorhandene Dateien durch das Repo ersetzen
+      ansible.builtin.command: yadm reset --hard
+      when: __dotfiles_clone is changed

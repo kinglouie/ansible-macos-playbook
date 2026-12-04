@@ -5,7 +5,13 @@
     # M7: packages_apps.yml und settings.yml (restliche Variablen) wieder einbinden
     # - vars/packages_apps.yml
     # - vars/settings.yml
+    - vars/config.yml
     - vars/macos.yml
+
+  # Homebrew liegt auf Apple Silicon unter /opt/homebrew, das ist per SSH nicht im PATH.
+  # (default: beim Sammeln der Facts gibt es ansible_facts.env noch nicht)
+  environment:
+    PATH: "/opt/homebrew/bin:/opt/homebrew/sbin:{{ ansible_facts.env.PATH | default('/usr/bin:/bin:/usr/sbin:/sbin') }}"
 
   pre_tasks:
     - name: Seriennummer lesen
@@ -35,13 +41,14 @@
     - role: kinglouie.macos.settings
       tags: [config, macos]
 
+  tasks:
+    - name: Dotfiles
+      ansible.builtin.import_tasks: tasks/dotfiles.yml
+      tags: [config, dotfiles]
+
   # M7: aufräumen und wieder aktivieren
-  # tasks:
   #   - import_tasks: tasks/extra-packages.yml
   #     tags: [packages, extra-packages]
-  #
-  #   - import_tasks: tasks/dotfiles.yml
-  #     tags: [config, dotfiles]
   #
   #   - import_tasks: tasks/shell.yml
   #     tags: [config, shell]

@@ -719,6 +719,8 @@ Beschreibung, erlaubte Werte und Beispiele stehen in `roles/settings/README.md` 
 
 ### M7 – Playbook-Tasks aufräumen
 - [ ] Bestehende Tasks und Vars sichten: was fliegt raus, was bleibt (Homebrew, MAS, Dotfiles, Shell …)
+  - [x] Dotfiles: yadm 3 (Repo unter `~/.local/share/yadm/repo.git`), `--no-bootstrap`, Variable in `vars/config.yml`. In der VM getestet: Erstlauf, Idempotenz, vorhandene `.zshrc` wird ersetzt
+  - [ ] Homebrew (VM hat Homebrew für den Dotfiles-Test von Hand bekommen, nach VM-Reset wieder weg). `.zshrc` braucht `antidote` aus Homebrew
 - [ ] Stück für Stück neu aufbauen und einzeln in der VM testen
 - [ ] README neu schreiben
 

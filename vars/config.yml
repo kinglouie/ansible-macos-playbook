@@ -1,0 +1,5 @@
+---
+# Allgemeine Variablen des Playbooks (außer macOS-Einstellungen, die stehen in vars/macos.yml).
+
+# Dotfiles mit yadm (https://yadm.io). Leer lassen, um den Schritt zu überspringen.
+dotfiles_repo_url: https://github.com/kinglouie/dotfiles.git
