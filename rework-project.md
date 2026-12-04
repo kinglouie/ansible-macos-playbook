@@ -713,6 +713,7 @@ Beschreibung, erlaubte Werte und Beispiele stehen in `roles/settings/README.md` 
 - [x] `main.yml`: alle anderen Rollen und Tasks auskommentieren, nur die macOS-Role aktiv
 - [x] Vollständiger Lauf gegen VM-Snapshot `Base`, danach Idempotenz-Lauf (0 changed), Check-Modus 0 changed, Hostname-Zweig mit VM-Seriennummer geprüft
 - [ ] Bildschirmschoner (Fliqlo): in Tabelle A nicht gewählt, mit der Fliqlo-Installation nach M7 verschoben
+- [x] Echter Lauf auf dem Host (mh-macstudio), Kontrolllauf im Check-Modus: 0 changed
 - [ ] Seriennummer des MacBook Pro für `mh-mbp` in `vars/macos.yml` eintragen
 - [x] `docs/manuelle-schritte.md` angelegt (SSH von Hand, sudo, Abmelden, Mitteilungen). Die alte Liste „Things that still need to be done manually“ in der README wird in M7/M8 überprüft und übernommen
 
