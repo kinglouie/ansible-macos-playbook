@@ -26,6 +26,13 @@ Einige Settings wirken erst nach dem Abmelden:
 - `appearance.liquid_glass` (laufende Apps übernehmen es sonst erst beim Neustart)
 - `input.natural_scrolling`
 - `spaces.separate_per_display`
+- Schriften aus Homebrew-Casks (z. B. FiraCode Nerd Font für iTerm2 und Neovim), wenn es `~/Library/Fonts` vor
+  dem Lauf noch nicht gab. Bis dahin nimmt iTerm2 eine Ersatzschrift.
+
+### ddev: lokale CA bestätigen (nur falls das Playbook es meldet)
+Das Playbook trägt die CA von mkcert im System-Schlüsselbund ein. macOS verlangt dafür eine Bestätigung im
+Dialog. Läuft das Playbook in deiner Sitzung, erscheint der Dialog. Über SSH geht das nicht, dann meldet das
+Playbook es: im Terminal `mkcert -install` ausführen und bestätigen.
 
 ## Nicht automatisiert
 

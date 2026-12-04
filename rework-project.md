@@ -964,11 +964,12 @@ Aufbau (vereinbart):
 - [x] `main.yml`: alles als Tasks in fester Reihenfolge (erst installieren, dann macOS-Einstellungen), sonst fehlt VS Code für die Standard-Apps
 - [x] VM ab `Base` mit kleiner Paketauswahl (tree, Schrift, windows-app als `.pkg`-Cask): 0 Fehler, zweiter Lauf 0 changed
 - [x] `.zprofile`: nicht in den Dotfiles, jeder Task schreibt seinen eigenen Block (`blockinfile`). nvm steht in der `.zshrc` (Dotfiles)
-- [ ] Dotfiles-Änderungen auf diesem Mac per yadm gestaged (Review, Commit und Push durch User): nvm in `.zshrc`, VS Code `settings.json` (Dracula, Ligaturen) + `keybindings.json`, `~/.claude/settings.json`, iTerm2 Dynamic Profile Dracula
+- [x] Dotfiles-Änderungen per yadm committet und gepusht (a23d494): nvm in `.zshrc`, VS Code `settings.json` (Dracula, Ligaturen) + `keybindings.json`, `~/.claude/settings.json`, iTerm2 Dynamic Profile Dracula
 - [ ] Task Window-Manager: sketchybar (Tap felixkratz), skhd-zig (Tap jackielii), yabai aus `kinglouie/yabai` bauen, Dienste starten, sudoers für `--load-sa`; SIP-Schritt in `docs/manuelle-schritte.md`
-- [ ] ddev: eigener Task mit `mkcert -install` (Dialog trotz sudo? in der VM prüfen)
-- [ ] EurKEY Next direkt aktivieren (Eingabequellen-API), als Setting in der Role
-- [ ] neovim mit kickstart.nvim
+- [x] ddev: eigener Task (Tap mit `trust: true`, `mkcert -install` für die NSS-Stores). Die CA im System-Schlüsselbund braucht einen Dialog, auch mit sudo: über SSH nur ein Hinweis, siehe `docs/manuelle-schritte.md`
+- [x] EurKEY Next direkt aktivieren: Modul `kinglouie.macos.input_sources` (TIS-API, ohne Abmelden), Setting `keyboard.input_sources`
+- [x] neovim mit kickstart.nvim: Konfiguration in den Dotfiles (`~/.config/nvim`, per yadm gestaged, Review und Push durch User), Task `neovim` (neovim, fd, tree-sitter-cli, Plugins beim ersten Mal headless laden)
+- [x] VM ab `Base` mit ddev, EurKEY und neovim: 0 Fehler, zweiter Lauf 0 changed
 - [ ] Casks mit sudo (`.pkg`-Installer) mit `-K` prüfen
 - [x] `vars/packages_apps.yml` und `tasks/vim.yml` gelöscht (neovim kommt neu mit kickstart.nvim)
 - [x] `vars/settings.yml` gelöscht (alles in `vars/macos.yml`, `vars/config.yml` und den Tasks)

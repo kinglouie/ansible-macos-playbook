@@ -39,6 +39,10 @@
       ansible.builtin.import_tasks: tasks/dotfiles.yml
       tags: [config, dotfiles]
 
+    - name: Neovim
+      ansible.builtin.import_tasks: tasks/neovim.yml
+      tags: [packages, neovim]
+
     - name: App Store
       ansible.builtin.import_role:
         name: geerlingguy.mac.mas
@@ -61,6 +65,10 @@
       ansible.builtin.import_tasks: tasks/vscode.yml
       tags: [packages, vscode]
 
+    - name: ddev
+      ansible.builtin.import_tasks: tasks/ddev.yml
+      tags: [packages, ddev]
+
     # Nach allen Installationen: Meldung „aus dem Internet geladen“ beim ersten Start der Apps vermeiden.
     - name: Quarantäne
       ansible.builtin.import_tasks: tasks/quarantine.yml
@@ -71,4 +79,4 @@
         name: kinglouie.macos.settings
       tags: [config, macos]
 
-  # M7 offen: Window-Manager (sketchybar, skhd-zig, yabai), neovim (kickstart), ddev (mkcert), EurKEY
+  # M7 offen: Window-Manager (sketchybar, skhd-zig, yabai)

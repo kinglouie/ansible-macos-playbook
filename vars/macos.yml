@@ -50,6 +50,8 @@ macos_settings:
     continuous_spell_checking: false
 
   keyboard:
+    # EurKEY Next kommt als Cask aus vars/homebrew.yml.
+    input_sources: { selected: EurKEY Next }
     key_repeat_rate: 2
     initial_key_repeat_delay: 22
     navigation: true

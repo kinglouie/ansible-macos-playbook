@@ -1,0 +1,55 @@
+---
+# ddev mit lokalen HTTPS-Zertifikaten (mkcert). `mkcert -install` ist hier in zwei Schritte geteilt:
+# CA als Benutzer anlegen, dann mit become im System-Schlüsselbund vertrauen. So ruft mkcert nicht selbst sudo auf.
+# Homebrew tappt nicht mehr automatisch und lädt Formeln aus fremden Taps nur, wenn man ihnen vertraut.
+- name: ddev - Tap
+  community.general.homebrew_tap:
+    name: ddev/ddev
+    trust: true
+    state: present
+
+- name: ddev - installieren
+  community.general.homebrew:
+    name: ddev/ddev/ddev
+    state: present
+
+- name: ddev - Ordner der lokalen CA
+  ansible.builtin.command: mkcert -CAROOT
+  register: __mkcert_caroot
+  changed_when: false
+  check_mode: false
+
+# TRUST_STORES=nss: nur die CA anlegen, nicht selbst im System eintragen (das braucht sudo).
+- name: ddev - lokale CA anlegen
+  ansible.builtin.command: mkcert -install
+  environment:
+    TRUST_STORES: nss
+  args:
+    creates: "{{ __mkcert_caroot.stdout }}/rootCA.pem"
+
+- name: ddev - Ist die CA im System-Schlüsselbund?
+  ansible.builtin.command:
+    argv: [security, verify-cert, -c, "{{ __mkcert_caroot.stdout }}/rootCA.pem"]
+  register: __mkcert_trusted
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# macOS verlangt dafür eine Bestätigung im Dialog, auch für root. In der eigenen Sitzung erscheint er,
+# über SSH nicht (dann bleibt es ein manueller Schritt, siehe docs/manuelle-schritte.md).
+- name: ddev - CA im System-Schlüsselbund vertrauen (Bestätigung im Dialog)
+  ansible.builtin.command:
+    argv: [security, add-trusted-cert, -d, -r, trustRoot, -k, /Library/Keychains/System.keychain,
+           "{{ __mkcert_caroot.stdout }}/rootCA.pem"]
+  become: true
+  register: __mkcert_trust
+  changed_when: __mkcert_trust.rc == 0
+  failed_when: false
+  when: __mkcert_trusted.rc != 0
+
+- name: ddev - Hinweis, wenn die CA nicht eingetragen wurde
+  ansible.builtin.debug:
+    msg: >-
+      Die lokale CA von mkcert konnte nicht eingetragen werden ({{ __mkcert_trust.stderr | default('') }}).
+      Bitte im Terminal `mkcert -install` ausführen und im Dialog bestätigen.
+  when: __mkcert_trust is not skipped and __mkcert_trust.rc != 0

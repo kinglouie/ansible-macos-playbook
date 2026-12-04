@@ -5,6 +5,6 @@
 homebrew_taps: []
 homebrew_installed_packages: [tree]
 # windows-app: Cask mit .pkg-Installer (braucht sudo)
-homebrew_cask_apps: [font-fira-code-nerd-font, windows-app]
+homebrew_cask_apps: [eurkey-next, font-fira-code-nerd-font, windows-app]
 # Die VM ist nicht im App Store angemeldet.
 mas_installed_apps: []

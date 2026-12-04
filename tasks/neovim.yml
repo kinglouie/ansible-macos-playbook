@@ -1,0 +1,23 @@
+---
+# Neovim mit kickstart.nvim: die Konfiguration (~/.config/nvim) kommt aus den Dotfiles.
+# git, make, unzip und ripgrep sind schon da (macOS bzw. Basisliste in vars/homebrew.yml).
+- name: Neovim - installieren
+  community.general.homebrew:
+    name:
+      - neovim
+      - fd
+      # kickstart braucht die tree-sitter-CLI zum Bauen der Parser (die Formel tree-sitter ist nur die Bibliothek)
+      - tree-sitter-cli
+    state: present
+
+- name: Neovim - Gibt es eine Konfiguration?
+  ansible.builtin.stat:
+    path: "{{ ansible_facts.user_dir }}/.config/nvim/init.lua"
+  register: __nvim_init
+
+# kickstart lädt die Plugins beim ersten Start über vim.pack. Das hier einmal vorab, damit der erste Start schnell ist.
+- name: Neovim - Plugins beim ersten Mal laden
+  ansible.builtin.command: nvim --headless +qa
+  args:
+    creates: "{{ ansible_facts.user_dir }}/.local/share/nvim/site/pack/core/opt"
+  when: __nvim_init.stat.exists
