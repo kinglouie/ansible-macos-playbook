@@ -227,10 +227,143 @@ Technik:
 - [x] ansible-lint eingerichtet (`.ansible-lint`, Profil production, `var-naming[no-role-prefix]` ausgenommen)
 - [ ] Weitere Backends nach Bedarf aus M5: pmset, chflags, duti, dock_apps, …
 
-### M5 – Settings-Audit für macOS 27
-- [ ] Jeden bestehenden Key in der VM prüfen: existiert er noch, hat er Wirkung?
-- [ ] Tote Keys entfernen, neue sinnvolle Keys sammeln
-- [ ] Befehle prüfen: `systemsetup`, `pmset`, `spctl`, `scutil`, `nvram`, `duti`, Dock-Verwaltung (`dockutil`?)
+### M5 – Settings-Auswahl und Audit für macOS 27 (zusammen mit M6)
+Vorgehen: Du trägst in der Spalte **Entscheidung** `ja` / `nein` ein (gern mit Wunschwert), ergänzt fehlende Settings
+unten bei „Wünsche“. Danach prüfe ich jede gewählte Einstellung in der VM (Key vorhanden? Wirkung? Neustart nötig?),
+trage sie in den Katalog ein und setze sie in `vars/macos.yml`.
+
+Legende Einschätzung: ✅ funktioniert sehr wahrscheinlich noch · ❓ unklar, muss geprüft werden · ❌ sehr wahrscheinlich tot/ohne Wirkung · ✔︎ schon im Katalog
+(Einschätzung nach Wissensstand bis ca. macOS 26, für macOS 27 wird alles in der VM verifiziert.)
+
+#### Oberfläche (`system.ui`)
+| # | Alte Einstellung | Technik | Dein alter Wert | Einschätzung | Hinweis | Entscheidung |
+|---|---|---|---|---|---|---|
+| 1 | interface_style | `-g AppleInterfaceStyle` | Dark | ✅ | „Automatisch“ = `AppleInterfaceStyleSwitchesAutomatically`. Wirkt evtl. erst nach Ab-/Anmelden | |
+| 2 | expand_save_panel | `-g NSNavPanelExpandedStateForSaveMode(2)` | ja | ✅ | | |
+| 3 | expand_print_panel | `-g PMPrintingExpandedStateForPrint(2)` | ja | ✅ | | |
+| 4 | titlebar_doubleclick_action | `-g AppleActionOnDoubleClick` | Minimize | ✅ | Werte haben sich geändert (Maximize/Fill/Minimize/None), prüfen | |
+| 5 | show_all_file_extensions | `-g AppleShowAllExtensions` | ja | ✅ | | |
+| 6 | show_scrollbars | `-g AppleShowScrollBars` | – | ✅ | WhenScrolling/Automatic/Always | |
+| 7 | springloading_directories (+ delay) | `-g com.apple.springing.*` | ja, 2 | ❓ | | |
+| 8 | enable_opening_closing_window_animations | `-g NSAutomaticWindowAnimationsEnabled` | nein | ❓ | | |
+| 9 | window_resize_speed | `-g NSWindowResizeTime` | 0.001 | ❓ | wirkt nur in manchen Apps | |
+| 10 | enable_focus_ring | `-g NSUseAnimatedFocusRing` | nein | ❓ | steuert nur die Animation | |
+| 11 | enable_subpixel_font_rendering | `-g AppleFontSmoothing` | ja | ❌ | Subpixel-Rendering seit Mojave entfernt | |
+| 12 | disable_dashboard | `com.apple.dashboard` | ja | ❌ | Dashboard existiert seit Catalina nicht mehr | |
+| 13 | enable_menubar_transparency | `-g AppleEnableMenuBarTransparency` | – | ❌ | seit Yosemite ohne Wirkung | |
+
+#### Bildschirmschoner / Sperre (`system.screensaver`)
+| # | Alte Einstellung | Technik | Dein alter Wert | Einschätzung | Hinweis | Entscheidung |
+|---|---|---|---|---|---|---|
+| 14 | activation_delay | `com.apple.screensaver idleTime` (currentHost) | 300 | ✔︎ | `screensaver.idle_time` | |
+| 15 | ask_password | `com.apple.screensaver askForPassword` | ja | ❌ | wird seit Jahren ignoriert, Ersatz: `sysadminctl -screenLock` (braucht Passwort) → prüfen | |
+| 16 | ask_password_delay | `com.apple.screensaver askForPasswordDelay` | 0 | ❌ | wie 15 | |
+| 17 | screensaver (Fliqlo) | `moduleDict` (currentHost) | Fliqlo | ❓ | seit Sonoma neue Speicherung (Wallpaper-/Idle-System), Drittanbieter-`.saver` prüfen | |
+
+#### Eingabe (`system.input`)
+| # | Alte Einstellung | Technik | Dein alter Wert | Einschätzung | Hinweis | Entscheidung |
+|---|---|---|---|---|---|---|
+| 18 | key_repeat_rate | `-g KeyRepeat` | 2 | ✔︎ | | |
+| 19 | initial_key_repeat_delay | `-g InitialKeyRepeat` | 22 | ✔︎ | | |
+| 20 | enable_press_and_hold | `-g ApplePressAndHoldEnabled` | nein | ✔︎ | | |
+| 21 | enable_auto_correct | `-g NSAutomaticSpellingCorrectionEnabled` | nein | ✅ | ggf. zusätzlich `WebAutomaticSpellingCorrectionEnabled` | |
+| 22 | enable_smart_quotes | `-g NSAutomaticQuoteSubstitutionEnabled` | nein | ✅ | | |
+| 23 | enable_smart_dashes | `-g NSAutomaticDashSubstitutionEnabled` | nein | ✅ | | |
+| 24 | enable_automatic_capitalization | `-g NSAutomaticCapitalizationEnabled` | nein | ✅ | | |
+| 25 | enable_automatic_periods | `-g NSAutomaticPeriodSubstitutionEnabled` | nein | ✅ | | |
+| 26 | enable_continuous_spell_checking | `-g NSAllowContinuousSpellChecking` | nein | ❓ | | |
+| 27 | enable_full_keyboard_access | `-g AppleKeyboardUIMode` | ja | ✅ | Wert hat sich geändert (heute 2 statt 3), prüfen | |
+| 28 | enable_space_hotkeys (⌃1–9) | `com.apple.symbolichotkeys` 118–126 | ja | ✅ | jetzt per `macos_pref` statt PlistBuddy. Wirkt sofort nur mit `activateSettings -u`, prüfen | |
+
+#### System / Sicherheit / Sonstiges (`system.*`)
+| # | Alte Einstellung | Technik | Dein alter Wert | Einschätzung | Hinweis | Entscheidung |
+|---|---|---|---|---|---|---|
+| 29 | hostname | `scutil` | mh-mbp | ✔︎ | `system.hostname` | |
+| 30 | save_application_state_on_quit | `-g NSQuitAlwaysKeepsWindows` | ja | ✅ | | |
+| 31 | save_new_docs_to_icloud | `-g NSDocumentSaveNewDocumentsToCloud` | nein | ✅ | | |
+| 32 | disable_dsstore_on_network_shares | `com.apple.desktopservices DSDontWriteNetworkStores` | ja | ✅ | | |
+| 33 | disable_dsstore_on_usb_drives | `com.apple.desktopservices DSDontWriteUSBStores` | ja | ✅ | | |
+| 34 | enable_ssh | `systemsetup -setremotelogin` | ja | ❓ | braucht Festplattenvollzugriff, Alternative `launchctl` | |
+| 35 | enable_startup_sound | `nvram StartupMute` | nein | ✅ | stand in deinen Vars, gab es in der Role aber nicht | |
+| 36 | enable_crash_reporter | `com.apple.CrashReporter DialogType` | nein | ❓ | | |
+| 37 | disable_disk_image_verification | `com.apple.frameworks.diskimages skip-verify*` | ja | ❌ | wird von modernem macOS ignoriert | |
+| 38 | disable_spotlight_network_indexing | `/Library/Preferences/com.apple.SpotlightServer` | ja | ❌ | vermutlich ohne Wirkung | |
+| 39 | enable_gatekeeper | `spctl --master-disable` | nein | ❌ | seit Sequoia nur noch über Systemeinstellungen abschaltbar → manuelle Checkliste | |
+| 40 | enable_quarantine | `com.apple.LaunchServices LSQuarantine` | nein | ❓ | alter Task schrieb fälschlich einen anderen Key; vermutlich ohne Wirkung | |
+| 41 | enable_hibernation | `pmset hibernatemode` | nein | ❓ | auf Apple Silicon kaum relevant | |
+| 42 | enable_sudden_motion_sensor | `pmset sms` | ja | ❌ | gibt es ohne Festplatte nicht | |
+| 43 | default_applications | `duti` | Iina, MacDown, VS Code … | ✅ | `duti` prüfen (Pflege), sonst Alternative suchen | |
+
+#### Finder (`finder.*`)
+| # | Alte Einstellung | Technik | Dein alter Wert | Einschätzung | Hinweis | Entscheidung |
+|---|---|---|---|---|---|---|
+| 44 | show_all_files | `AppleShowAllFiles` | ja | ✔︎ | | |
+| 45 | show_pathbar / show_statusbar | `ShowPathbar` / `ShowStatusBar` | ja / ja | ✔︎ | | |
+| 46 | default_view_style | `FXPreferredViewStyle` | Spalten | ✔︎ | | |
+| 47 | iconview_* (Größe, Raster, Text, Info, Vorschau, Anordnung) | `*ViewSettings:IconViewSettings` | 50 / 60 / 12 / … | ✔︎ | `finder.icon_view` | |
+| 48 | new_window_target | `NewWindowTarget`(+`Path`) | Home | ✅ | | |
+| 49 | show_file_extensions_warning | `FXEnableExtensionChangeWarning` | nein | ✅ | | |
+| 50 | warn_before_emptying_the_trash | `WarnOnEmptyTrash` | nein | ✅ | | |
+| 51 | keep_folders_on_top | `_FXSortFoldersFirst` | ja | ✅ | neu: auch `_FXSortFoldersFirstOnDesktop` | |
+| 52 | show_full_path_in_titlebar | `_FXShowPosixPathInTitle` | ja | ✅ | | |
+| 53 | search scope (war fest: aktueller Ordner) | `FXDefaultSearchScope` | aktueller Ordner | ✅ | | |
+| 54 | enable_quit_menu_item | `QuitMenuItem` | ja | ❓ | | |
+| 55 | show_*_on_desktop (4×) | `Show…OnDesktop` | alle ja | ✅ | | |
+| 56 | expand_infopane | `FXInfoPanesExpanded` (Dict) | alle ja | ✅ | jetzt ein einzelner `macos_pref`-Aufruf | |
+| 57 | hide_user_library | `chflags hidden ~/Library` | nein | ✅ | | |
+| 58 | hide_system_volumes | `chflags hidden /Volumes` | nein | ❓ | | |
+| 59 | enable_quicklook_text_selection | `QLEnableTextSelection` | ja | ❌ | seit El Capitan ohne Wirkung | |
+| 60 | disable_all_animations | `DisableAllAnimations` | ja | ❓ | | |
+
+#### Dock (`dock.*`)
+| # | Alte Einstellung | Technik | Dein alter Wert | Einschätzung | Hinweis | Entscheidung |
+|---|---|---|---|---|---|---|
+| 61 | autohide / tile_size | `autohide` / `tilesize` | ja / 50 | ✔︎ | | |
+| 62 | show_indicator_lights | `show-process-indicators` | ja | ✅ | | |
+| 63 | hidden_items_translucent | `showhidden` | ja | ✅ | | |
+| 64 | fade_in_time | `autohide-delay` | 0 | ✅ | neu: auch `autohide-time-modifier` (Animationsdauer) | |
+| 65 | rearrange_spaces_by_last_use | `mru-spaces` | nein | ✅ | | |
+| 66 | apps (+ remove_undefined, force_install) | `dockutil` | Liste | ✅ | Alternative ohne Zusatztool: `persistent-apps` direkt per `macos_pref`, prüfen | |
+| 67 | spacers | `dockutil` | 2 | ✅ | wie 66 | |
+
+#### Apps
+| # | Alte Einstellung | Technik | Dein alter Wert | Einschätzung | Hinweis | Entscheidung |
+|---|---|---|---|---|---|---|
+| 68 | safari.show_full_url_in_address_bar | `ShowFullURLInSmartSearchField` | ja | ✅ | Container | |
+| 69 | safari.open_safe_files_automatically | `AutoOpenSafeDownloads` | nein | ✅ | | |
+| 70 | safari.enable_status_bar | `ShowOverlayStatusBar` | ja | ✅ | | |
+| 71 | safari.enable_developer_menu | `IncludeDevelopMenu` | ja | ❓ | seit Safari 17 „Funktionen für Webentwickler“, Key prüfen | |
+| 72 | safari.autofill_passwords | `AutoFillPasswords` | nein | ❓ | Passwörter-App seit macOS 15 | |
+| 73 | safari.show_favorites_bar | `ShowFavoritesBar(-v2)` | ja | ✅ | | |
+| 74 | safari.search_with_word_start_only | `FindOnPageMatchesWordStartsOnly` | nein | ✅ | | |
+| 75 | safari.disable_thumbnail_cache | `DebugSnapshotsUpdatePolicy` | ja | ❌ | Top Sites gibt es so nicht mehr | |
+| 76 | mail.address_include_name_on_pasteboard | `AddressesIncludeNameOnPasteboard` | nein | ✅ | | |
+| 77 | mail.enable_threading | `ThreadingDefault` | – | ❓ | | |
+| 78 | terminal.enable_secure_keyboard_entry | `com.apple.terminal SecureKeyboardEntry` | – | ✅ | nur relevant, wenn du Terminal.app nutzt | |
+| 79 | textedit.default_doc_plaintext | `com.apple.TextEdit RichText` | ja | ✅ | | |
+
+#### Neue Kandidaten (gab es in der alten Role nicht, häufig gewünscht)
+| # | Einstellung | Technik | Hinweis | Entscheidung |
+|---|---|---|---|---|
+| 80 | Klick auf Hintergrund zeigt Schreibtisch aus | `com.apple.WindowManager EnableStandardClickToShowDesktop` | Sonoma-Default „an“, viele schalten es ab | |
+| 81 | Bildschirmfotos: Ordner, Format, ohne Schatten | `com.apple.screencapture location/type/disable-shadow` | | |
+| 82 | Trackpad: Tippen zum Klicken | `com.apple.AppleMultitouchTrackpad Clicking` + currentHost `-g com.apple.mouse.tapBehavior` | | |
+| 83 | Natürliche Scrollrichtung | `-g com.apple.swipescrolldirection` | | |
+| 84 | Aktive Ecken | `com.apple.dock wvous-*-corner/-modifier` | | |
+| 85 | Menüleiste: Uhr-Format, Batterie in %, Symbole | `com.apple.menuextra.clock`, Control Center | teils currentHost, prüfen | |
+| 86 | Time Machine: neue Laufwerke nicht anbieten | `com.apple.TimeMachine DoNotOfferNewDisksForBackup` | | |
+| 87 | Software-Update: automatische Prüfung/Installation | `/Library/Preferences/com.apple.SoftwareUpdate` (anyUser) | | |
+| 88 | Fenster-Kacheln (Tiling) per Rand/Option | `com.apple.WindowManager EnableTiling*` | ab Sequoia | |
+| 89 | Stage Manager | `com.apple.WindowManager GloballyEnabled` | | |
+| 90 | Finder: Ordner in neuen Tabs statt Fenstern | `FinderSpawnTab` | | |
+
+#### Wünsche (hier ergänzen)
+-
+
+#### Aufgaben
+- [ ] Entscheidungen in den Tabellen eintragen (User)
+- [ ] Gewählte Settings in der VM prüfen, Katalog ergänzen, nötige Backends bauen (pmset, chflags, duti, dock_apps, nvram, …)
+- [ ] Ergebnis pro Eintrag in den Katalog übernehmen (`since: "27.2"`), tote Einstellungen hier markieren
 
 ### M6 – Neue Settings für das eigene Setup
 - [ ] `vars/macos.yml` im Playbook von Grund auf neu aufbauen (nur gewünschte Settings)
