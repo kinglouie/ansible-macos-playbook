@@ -486,11 +486,7 @@ Beide Ergänzungen gibt es schon: `safari.show_status_bar` (Pfad beim Hovern) un
 
 - [x] `appearance.liquid_glass` (neu, `NSGlassTintAmount`, 0.0 = klar, 1.0 = getönt, stufenlos): funktioniert. Laufende Apps übernehmen den Wert erst beim App-Start, nach dem Abmelden oder wenn die Systemeinstellungen den Fokus bekommen. Die Benachrichtigung, die das live auslöst, ist noch nicht gefunden. Das Verschieben des Reglers schaltet „Transparenz reduzieren“ aus.
 - [x] `appearance.style`: `dark`, `light` und `auto` funktionieren in der VM, jeweils erst nach dem Ab- und Anmelden. Die Systemeinstellungen zeigen den richtigen Wert.
-- [ ] Dock:
-  - Mail, Abstand, Safari links.
-  - Downloads rechts als Stapel im Raster, sortiert nach Hinzugefügt.
-  - Autohide und Größe.
-  - Aktive Ecken: oben links Mission Control, oben rechts Mitteilungen, unten links ⌘ + Bildschirm sperren, unten rechts Schreibtisch.
+- [x] Dock: Apps, Abstand, Downloads-Stapel, automatisches Ausblenden und aktive Ecken funktionieren. Finder steht immer ganz links. Safari hatte ein Alias-Symbol, weil `/Applications/Safari.app` ein Symlink ist. Behoben: `dock_items` löst Links jetzt auf.
 - [x] ~~`dock.hidden_apps_translucent`~~: **tot.** Kein Effekt mit `showhidden = true`, auch nicht nach Dock-Neustart und mit „Transparenz reduzieren“ aus. Aus dem Katalog entfernt.
 - [ ] `dock.scroll_to_open`: über einem Dock-Symbol nach oben scrollen, die Fenster der App werden gezeigt.
 - [ ] `spaces.rearrange_by_recent_use: false`: Spaces bleiben in ihrer Reihenfolge. `spaces.animation_duration: 0.1`: Mission Control öffnet schneller.
