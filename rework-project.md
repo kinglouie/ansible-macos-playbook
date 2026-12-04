@@ -225,7 +225,7 @@ Technik:
 - [x] Tests: Unit-Tests für den Filter (inkl. Prüfung des echten Katalogs), Integrationstests der Role gegen die VM
 - [x] Alte Tasks, Defaults und Handler entfernt (Stand vor dem Umbau: Commit `751de88` in der Collection, Grundlage für M5)
 - [x] ansible-lint eingerichtet (`.ansible-lint`, Profil production, `var-naming[no-role-prefix]` ausgenommen)
-- [ ] Weitere Backends nach Bedarf aus M5: pmset, chflags, duti, dock_apps, …
+- [x] Weitere Backends aus M5: pmset, nvram, chflags, systemsetup, dock_items, default_apps (siehe M5)
 
 ### M5 – Katalog der Role: welche Settings soll die Role anbieten?
 Nur die Role, unabhängig von deinen Werten. Die Liste enthält alle Settings aus der alten Role und weitere, die ich kenne.
@@ -459,10 +459,85 @@ Quelle: `alt` = in der alten Role, `neu` = bisher nicht vorhanden. (Einschätzun
 - safari pfad beim hovern von links anzeigen
 - mail emails nach konversationen gruppieren
 
+Beide Ergänzungen gibt es schon: `safari.show_status_bar` (Pfad beim Hovern) und `mail.threading` (nach Konversationen gruppieren).
+
+#### Umsetzung
+- Katalog mit allen `ja`-Settings (137) in `roles/settings/vars/catalog.yml`, Doku in der README generiert.
+- **Nicht umgesetzt:** `menubar.items`. Seit macOS 26 steht die Sichtbarkeit der Menüleisten-Symbole in einem binären Blob von ControlCenter, nicht mehr in einzelnen Keys. Das Setting ist nicht sinnvoll setzbar.
+- Umbenannt: `activity_monitor.show_all_processes` → `activity_monitor.show_processes` (Werte `all`, `mine`, `system`, …). Bei `trackpad.secondary_click` heißt der Wert „aus“ jetzt `disabled`, weil YAML `off` als `false` liest.
+- Neue Backends:
+  - `pmset` (Energie). Settings, die der Rechner nicht kennt (in der VM: `womp`, `lowpowermode`, `hibernatemode`), werden mit Hinweis übersprungen.
+  - `nvram` (Startton).
+  - `chflags` (`~/Library`, `/Volumes`).
+  - `systemsetup` (Zeitzone, Remote Login).
+  - Neues Modul `kinglouie.macos.dock_items` (Dock-Apps und Ordner ohne `dockutil`).
+  - Neues Modul `kinglouie.macos.default_apps` (Standard-Apps ohne `duti`). `duti` bzw. `LSSetDefaultRoleHandlerForContentType` wirken auf macOS 27 nicht mehr. Das Modul schreibt die LaunchServices-Handler direkt und prüft das Ergebnis.
+- **Test in der VM:** Alle 137 Beispielwerte des Katalogs werden ab Snapshot `Base` gesetzt. Danach meldet ein zweiter Lauf 0 changed, ebenso ein Lauf im Check-Mode. Das läuft jetzt automatisch in `tools/test.sh --vm`.
+- Dabei gefunden und behoben:
+  - Finder liest die Listendarstellung aus `ExtendedListViewSettingsV2` und überschreibt beim Start die anderen Keys.
+  - Mehrere Dock-Neustarts direkt hintereinander verlieren Änderungen. Das Modul setzt jetzt beide Bereiche mit einem Neustart und prüft das Ergebnis.
+
+#### Manuell prüfen (in der VM bzw. auf dem echten Mac)
+Über SSH lässt sich nur prüfen, ob die Werte geschrieben werden und bleiben. Ob macOS sie auch **beachtet**, sehe ich nicht, weil `screencapture` über SSH blockiert ist. Bitte prüfen:
+
+**A. Visuell in der VM, nach einem Lauf aller Beispielwerte:**
+1. Lauf: `scripts/vm-reset.sh && ansible-playbook ~/dev/ansible-collection-macos/tests/integration/targets/settings/examples.yml`
+2. Danach in der VM **ab- und wieder anmelden**. Manche Settings wirken erst danach, z. B. `appearance.style`, `keyboard.*` und `text.*`.
+
+- [ ] `appearance.style: dark`: dunkles Design. Bitte auch `light` und `auto` probieren. Für „hell“ schreibt die Role `AppleInterfaceStyle = Light`, für macOS zählt aber nur `Dark`. Sollte passen, ist aber ungetestet.
+- [ ] Dock:
+  - Mail, Abstand, Safari links.
+  - Downloads rechts als Stapel im Raster, sortiert nach Hinzugefügt.
+  - Autohide und Größe.
+  - Aktive Ecken: oben links Mission Control, oben rechts Mitteilungen, unten links ⌘ + Bildschirm sperren, unten rechts Schreibtisch.
+- [ ] `dock.hidden_apps_translucent`: eine App mit ⌘H ausblenden, ihr Symbol wird halbtransparent.
+- [ ] `dock.scroll_to_open`: über einem Dock-Symbol nach oben scrollen, die Fenster der App werden gezeigt.
+- [ ] `spaces.rearrange_by_recent_use: false`: Spaces bleiben in ihrer Reihenfolge. `spaces.animation_duration: 0.1`: Mission Control öffnet schneller.
+- [ ] Finder:
+  - Pfad- und Statusleiste, Spaltenansicht.
+  - Listenansicht: Icongröße, „Alle Größen berechnen“, keine relativen Daten.
+  - `~/Library` und `/Volumes` sichtbar.
+  - Menüpunkt „Finder beenden“.
+  - Neue Fenster zeigen den Benutzerordner.
+- [ ] Menüleiste: Uhr mit Datum und Wochentag, ohne Sekunden (`menubar.clock`).
+- [ ] Bildschirmfotos (⌘⇧4, Leertaste, Fenster):
+  - ohne Schatten (`window_shadow`)
+  - ohne Vorschau-Miniatur (`show_thumbnail`)
+  - Dateiname mit Datum (`include_date`)
+  - Format PNG
+  - Speicherort: Der Beispielpfad `/Users/me/…` existiert in der VM nicht, deshalb im Lauf überschrieben mit `~/Desktop`
+- [ ] Sichern-Dialog in TextEdit öffnet erweitert (`windows.expand_save_panel`). Drucken-Dialog öffnet erweitert (`windows.expand_print_panel`).
+- [ ] Safari:
+  - Menü „Entwickler“ vorhanden (`safari.developer_features`). Safari hat den Key in einem Lauf einmal zurückgesetzt, danach blieb er.
+  - Statusleiste beim Hovern über Links.
+  - Volle URL.
+  - Favoritenleiste.
+- [ ] Mail: Adresse kopieren ergibt nur die Adresse, ohne Namen (`mail.copy_addresses_with_name: false`). Ansicht nach Konversationen.
+- [ ] TextEdit: neues Dokument ist reiner Text, UTF-8.
+- [ ] Bildschirmschoner: Startzeit 5 Minuten. Das Modul im Beispiel (Fliqlo) ist nicht installiert, also erst mit dem echten Wert in M6 prüfen.
+- [ ] Standard-Apps: eine `.md`-Datei öffnet in TextEdit.
+
+**B. Nur auf dem echten Mac prüfbar** (die VM hat dafür keine Hardware):
+- [ ] Trackpad: Tippen zum Klicken, Ziehen mit drei Fingern, Sekundärklick, Tempo, Force Click
+- [ ] `menubar.battery_percentage`
+- [ ] `power.wake_on_network`, `power.low_power_mode`, `power.hibernate_mode` (in der VM nicht vorhanden)
+- [ ] `sound.startup_chime: false`: kein Ton beim Neustart
+- [ ] `system.dsstore_on_usb: false`: auf einem USB-Stick entsteht keine `.DS_Store`
+- [ ] `system.photos_open_on_device: false`: Fotos öffnet beim Anschließen des iPhones nicht
+- [ ] `default_apps` mit `http:`/`https:` (Standardbrowser): macOS fragt nach, das Modul meldet einen Fehler, wenn du nicht bestätigst
+
+**Warum gerade diese:** Laut Key-Abgleich mit den Binaries von macOS 27 sind diese Keys unsicher:
+- `AddressesIncludeNameOnPasteboard`, `DSDontWriteUSBStores`, `expose-animation-duration` und `NSNavPanelExpandedStateForSaveMode2` wurden nicht gefunden.
+- `PMPrintingExpandedStateForPrint(2)` steht nur in Preview/ColorSync.
+- Kurze Keys lassen sich so nicht prüfen, weil Swift sie inline speichert: `mru-spaces`, `showhidden`, `scroll-to-open`, `disable-shadow`, `show-thumbnail`, `include-date`, `ShowSeconds`, `ShowDayOfWeek`, `disableHotPlug`.
+
+Was nicht wirkt, trägst du hier ein. Ich entferne es dann aus dem Katalog oder suche den neuen Key.
+
 #### Aufgaben
-- [ ] Spalte „In Role?“ ausfüllen (User)
-- [ ] Gewählte Settings in der VM prüfen und in den Katalog aufnehmen (`since: "27.2"`), nötige Backends bauen (pmset, chflags, duti, dock_apps, nvram, …)
-- [ ] Tote Settings hier als ❌ bestätigen
+- [x] Spalte „In Role?“ ausfüllen (User)
+- [x] Gewählte Settings in den Katalog aufnehmen, nötige Backends bauen, automatischer VM-Test aller Beispielwerte (inkl. Idempotenz)
+- [ ] Manuelle Prüfung oben (User)
+- [ ] Tote Settings aus dem Katalog entfernen bzw. korrigieren
 
 ### M6 – Eigene Settings im Playbook
 Kommt nach M5: Ich erstelle die Liste der Settings aus deinem alten Playbook (`vars/settings.yml`) mit deinen alten Werten.
@@ -501,3 +576,4 @@ Du entscheidest, was bleibt, und ergänzt neue Wünsche. Daraus entsteht `vars/m
 - 2026-12-04: **M3 abgeschlossen.** Collection öffentlich auf GitHub, Role mit Historie als `kinglouie.macos.settings` übernommen, altes Role-Repo archiviert.
 - 2026-12-04: M4-Entwurf entschieden: Katalog-Ansatz, Präfix `macos_`, ein einheitlicher `macos_settings`-Baum für alle Backends, `macos_preferences` als Hintertür.
 - 2026-12-04: **M4 (Technik) abgeschlossen.** Filter `settings_plan`, Katalog mit 12 Start-Einträgen, Backend scutil, generierte Doku, `tools/test.sh`. Alle Tests grün (Unit, Lint, Sanity, VM-Integration).
+- 2026-12-04: **M5 umgesetzt** (bis auf die manuelle Prüfung). 137 Settings im Katalog, `menubar.items` entfällt. Neue Backends pmset, nvram, chflags und systemsetup, neue Module `dock_items` und `default_apps`. Alle Tests grün, inkl. VM-Lauf aller Beispielwerte mit Idempotenz und Check-Mode.
