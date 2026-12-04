@@ -488,14 +488,11 @@ Beide Ergänzungen gibt es schon: `safari.show_status_bar` (Pfad beim Hovern) un
 - [x] `appearance.style`: `dark`, `light` und `auto` funktionieren in der VM, jeweils erst nach dem Ab- und Anmelden. Die Systemeinstellungen zeigen den richtigen Wert.
 - [x] Dock: Apps, Abstand, Downloads-Stapel, automatisches Ausblenden und aktive Ecken funktionieren. Finder steht immer ganz links. Safari hatte ein Alias-Symbol, weil `/Applications/Safari.app` ein Symlink ist. Behoben: `dock_items` löst Links jetzt auf.
 - [x] ~~`dock.hidden_apps_translucent`~~: **tot.** Kein Effekt mit `showhidden = true`, auch nicht nach Dock-Neustart und mit „Transparenz reduzieren“ aus. Aus dem Katalog entfernt.
-- [ ] `dock.scroll_to_open`: über einem Dock-Symbol nach oben scrollen, die Fenster der App werden gezeigt.
-- [ ] `spaces.rearrange_by_recent_use: false`: Spaces bleiben in ihrer Reihenfolge. `spaces.animation_duration: 0.1`: Mission Control öffnet schneller.
-- [ ] Finder:
-  - Pfad- und Statusleiste, Spaltenansicht.
-  - Listenansicht: Icongröße, „Alle Größen berechnen“, keine relativen Daten.
-  - `~/Library` und `/Volumes` sichtbar.
-  - Menüpunkt „Finder beenden“.
-  - Neue Fenster zeigen den Benutzerordner.
+- [x] `spaces.rearrange_by_recent_use`: funktioniert mit beiden Werten.
+- [x] ~~`spaces.animation_duration`~~: **tot.** `expose-animation-duration` hat auch mit `1.5` keinen Effekt. Aus dem Katalog entfernt.
+- [x] `appearance.reduce_motion`: funktioniert nach Ab- und Anmelden. Mission Control blendet dann über, statt die Fenster zu animieren.
+- [x] Finder: alles wie erwartet.
+- [x] `dock.scroll_to_open`: funktioniert.
 - [ ] Menüleiste: Uhr mit Datum und Wochentag, ohne Sekunden (`menubar.clock`).
 - [ ] Bildschirmfotos (⌘⇧4, Leertaste, Fenster):
   - ohne Schatten (`window_shadow`)
@@ -576,3 +573,4 @@ Du entscheidest, was bleibt, und ergänzt neue Wünsche. Daraus entsteht `vars/m
 - 2026-12-04: **M5 umgesetzt** (bis auf die manuelle Prüfung). 137 Settings im Katalog, `menubar.items` entfällt. Neue Backends pmset, nvram, chflags und systemsetup, neue Module `dock_items` und `default_apps`. Alle Tests grün, inkl. VM-Lauf aller Beispielwerte mit Idempotenz und Check-Mode.
 - 2026-12-04: Manuelle Prüfung: `dock.hidden_apps_translucent` (`showhidden`) wirkt auf macOS 27 nicht mehr, aus dem Katalog entfernt.
 - 2026-12-04: Neues Setting `appearance.liquid_glass` (`NSGlassTintAmount`). Der Reset von `reduceTransparency` um 11:44 kam vom Verschieben des Liquid-Glass-Reglers, nicht von der Role.
+- 2026-12-04: Manuelle Prüfung: `spaces.animation_duration` (`expose-animation-duration`) wirkt auf macOS 27 nicht mehr, entfernt. Dock, Finder, Spaces-Reihenfolge, Erscheinungsbild und Bewegung reduzieren bestätigt.
