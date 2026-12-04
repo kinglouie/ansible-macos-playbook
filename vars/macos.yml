@@ -1,0 +1,175 @@
+---
+# macOS-Einstellungen für die Role kinglouie.macos.settings.
+# Nur was hier steht, wird gesetzt. Alle Settings mit Werten und Beispielen:
+# roles/settings/README.md der Collection.
+
+# Hostname nach Seriennummer. Rechner, die hier fehlen (z. B. die Test-VM), behalten ihren Namen.
+# Seriennummer: ioreg -rd1 -c IOPlatformExpertDevice | grep IOPlatformSerialNumber
+macos_hostnames:
+  HW7NQN79MD: mh-macstudio
+  # <Seriennummer>: mh-mbp
+
+macos_settings:
+  appearance:
+    style: dark
+    scrollbar_click_jumps: true
+    liquid_glass: 0.5
+
+  windows:
+    expand_save_panel: true
+    expand_print_panel: true
+    titlebar_double_click: minimize
+    focus_ring_animation: false
+    spring_loading: { enabled: true, delay: 2 }
+    resize_time: 0.001
+    animations: false
+    restore_on_reopen: true
+    save_to_icloud_by_default: false
+    prefer_tabs: never
+
+  desktop:
+    click_wallpaper_reveals_desktop: false
+    stage_manager: false
+    tiling_drag_to_edge: false
+    show_items: false
+
+  spaces:
+    rearrange_by_recent_use: false
+    group_windows_by_app: false
+    separate_per_display: true
+
+  screensaver:
+    idle_time: 300
+
+  text:
+    auto_correct: false
+    smart_quotes: false
+    smart_dashes: false
+    auto_capitalize: false
+    double_space_period: false
+    continuous_spell_checking: false
+
+  keyboard:
+    key_repeat_rate: 2
+    initial_key_repeat_delay: 22
+    navigation: true
+    press_and_hold: false
+
+  input:
+    natural_scrolling: false
+
+  system:
+    remote_login: true
+    quarantine: false
+    dsstore_on_network: false
+    dsstore_on_usb: false
+    crash_reporter_dialog: none
+    software_update:
+      check: false
+      download: false
+      install_macos: false
+      install_security: false
+      install_apps: false
+
+  default_apps:
+    handlers:
+      cfg: com.microsoft.VSCode
+      css: com.microsoft.VSCode
+      inc: com.microsoft.VSCode
+      js: com.microsoft.VSCode
+      json: com.microsoft.VSCode
+      jsonc: com.microsoft.VSCode
+      md: com.microsoft.VSCode
+      php: com.microsoft.VSCode
+      scss: com.microsoft.VSCode
+      ts: com.microsoft.VSCode
+      txt: com.microsoft.VSCode
+      yml: com.microsoft.VSCode
+
+  finder:
+    show_all_extensions: true
+    new_window_target: { target: home }
+    warn_on_extension_change: false
+    show_all_files: true
+    folders_first: { windows: true }
+    show_pathbar: true
+    quit_menu_item: true
+    default_view_style: column
+    desktop_icons: { hard_drives: true, external_drives: true, servers: true, removable_media: true }
+    show_library_folder: true
+    show_volumes_folder: true
+    info_panes_expanded:
+      general: true
+      more_info: true
+      name_extension: true
+      comments: true
+      open_with: true
+      preview: true
+      sharing_permissions: true
+    icon_view:
+      arrange_by: grid
+      grid_spacing: 60
+      icon_size: 50
+      show_item_info: true
+      label_on_bottom: false
+      text_size: 12
+      show_icon_preview: true
+    animations: false
+    search_scope: current_folder
+    show_recent_tags: false
+    show_preview_pane: false
+
+  dock:
+    autohide: true
+    autohide_delay: 0
+    tile_size: 50
+    show_indicators: true
+    show_recents: false
+    magnification: false
+    position: bottom
+    # Apps, die nicht installiert sind, werden mit Warnung übersprungen.
+    apps:
+      - /Applications/Safari.app
+      - /System/Applications/Mail.app
+      - /Applications/Slack.app
+      - /Applications/WhatsApp.app
+      - /System/Applications/Phone.app
+      - /System/Applications/Messages.app
+      - spacer
+      - /System/Applications/Calendar.app
+      - /System/Applications/Reminders.app
+      - /System/Applications/Notes.app
+      - /System/Applications/Music.app
+
+  screenshots:
+    location: "{{ ansible_facts.user_dir }}/Downloads"
+
+  menubar:
+    autohide: true
+
+  sound:
+    volume_feedback: true
+
+  safari:
+    open_safe_downloads: false
+    show_status_bar: true
+    developer_features: true
+    autofill_passwords: false
+    find_word_starts_only: false
+
+  mail:
+    copy_addresses_with_name: false
+    threading: false
+
+  textedit:
+    plain_text: true
+    encoding_utf8: true
+
+  terminal:
+    secure_keyboard_entry: false
+
+  activity_monitor:
+    show_processes: all
+
+  disk_utility:
+    show_all_devices: true
