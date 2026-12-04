@@ -227,7 +227,7 @@ Technik:
 - [x] ansible-lint eingerichtet (`.ansible-lint`, Profil production, `var-naming[no-role-prefix]` ausgenommen)
 - [x] Weitere Backends aus M5: pmset, nvram, chflags, systemsetup, dock_items, default_apps (siehe M5)
 
-### M5 – Katalog der Role: welche Settings soll die Role anbieten?
+### M5 – Katalog der Role: welche Settings soll die Role anbieten? ✅ (Teil B auf dem echten Mac offen)
 Nur die Role, unabhängig von deinen Werten. Die Liste enthält alle Settings aus der alten Role und weitere, die ich kenne.
 Du entscheidest in der Spalte **In Role?** (`ja` / `nein`). Was fehlt, ergänzt du unter „Ergänzungen“.
 Jedes Setting mit `ja` prüfe ich danach in der VM (gibt es den Key, wirkt er, muss eine App neu starten?) und nehme es in den Katalog auf.
@@ -500,8 +500,8 @@ Beide Ergänzungen gibt es schon: `safari.show_status_bar` (Pfad beim Hovern) un
   - Statusleiste, volle URL und Favoritenleiste funktionieren.
   - Entwicklermenü: Safari 27 braucht zusätzlich `WebKitPreferences.developerExtrasEnabled` und `MobileDeviceRemoteXPCEnabled`, sonst setzt es `IncludeDevelopMenu` zurück. Den Haken in den Einstellungen liest Safari aus `com.apple.Safari.SandboxBroker ShowDevelopMenu`. Behoben, ein- und ausschalten getestet.
 - [x] TextEdit: funktioniert. Ursache des ersten Fehlschlags: Der Container entsteht erst beim ersten Start der App, vorher landeten die Werte in `~/Library/Preferences`. Behoben: `macos_pref` erkennt Apps mit Sandbox an der Code-Signatur und schreibt auch ohne Container direkt in den Container-Pfad. macOS übernimmt den vorbereiteten Ordner beim ersten Start (getestet).
-- [ ] Bildschirmschoner: Startzeit 5 Minuten. Das Modul im Beispiel (Fliqlo) ist nicht installiert, also erst mit dem echten Wert in M6 prüfen.
-- [ ] Standard-Apps: eine `.md`-Datei öffnet in TextEdit.
+- [ ] Bildschirmschoner: Startzeit und Modul, erst mit deinen echten Werten in M6 prüfen (Fliqlo ist in der VM nicht installiert).
+- [x] Standard-Apps: eine `.md`-Datei öffnet in TextEdit. TextEdit erzeugt reinen Text auch beim ersten Start nach frischem Snapshot.
 
 **B. Nur auf dem echten Mac prüfbar** (die VM hat dafür keine Hardware):
 - [ ] Mail (in der VM nicht testbar, kein Account): Ansicht nach Konversationen gruppiert (`mail.threading`). Adresse kopieren ergibt nur die Adresse ohne Namen (`mail.copy_addresses_with_name: false`).
@@ -523,8 +523,8 @@ Was nicht wirkt, trägst du hier ein. Ich entferne es dann aus dem Katalog oder 
 #### Aufgaben
 - [x] Spalte „In Role?“ ausfüllen (User)
 - [x] Gewählte Settings in den Katalog aufnehmen, nötige Backends bauen, automatischer VM-Test aller Beispielwerte (inkl. Idempotenz)
-- [ ] Manuelle Prüfung oben (User)
-- [ ] Tote Settings aus dem Katalog entfernen bzw. korrigieren
+- [x] Manuelle Prüfung in der VM (User), Rest: Bildschirmschoner in M6, Teil B auf dem echten Mac
+- [x] Tote Settings entfernt (`dock.hidden_apps_translucent`, `spaces.animation_duration`), Safari-Entwicklermenü und Screenshot-Ort korrigiert
 
 ### M6 – Eigene Settings im Playbook
 Kommt nach M5: Ich erstelle die Liste der Settings aus deinem alten Playbook (`vars/settings.yml`) mit deinen alten Werten.
@@ -568,3 +568,4 @@ Du entscheidest, was bleibt, und ergänzt neue Wünsche. Daraus entsteht `vars/m
 - 2026-12-04: Neues Setting `appearance.liquid_glass` (`NSGlassTintAmount`). Der Reset von `reduceTransparency` um 11:44 kam vom Verschieben des Liquid-Glass-Reglers, nicht von der Role.
 - 2026-12-04: Manuelle Prüfung: `spaces.animation_duration` (`expose-animation-duration`) wirkt auf macOS 27 nicht mehr, entfernt. Dock, Finder, Spaces-Reihenfolge, Erscheinungsbild und Bewegung reduzieren bestätigt.
 - 2026-12-04: Manuelle Prüfung: Speicherort der Bildschirmfotos und Safari-Entwicklermenü auf macOS-27-Keys korrigiert. Settings von Apps mit Sandbox wirken jetzt auch vor deren erstem Start. Mail-Prüfung auf den Host verschoben.
+- 2026-12-04: **M5 abgeschlossen** (VM). Offen bleiben die Prüfungen auf dem echten Mac (Teil B) und der Bildschirmschoner in M6.
