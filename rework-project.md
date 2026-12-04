@@ -714,6 +714,7 @@ Beschreibung, erlaubte Werte und Beispiele stehen in `roles/settings/README.md` 
 - [x] Vollständiger Lauf gegen VM-Snapshot `Base`, danach Idempotenz-Lauf (0 changed), Check-Modus 0 changed, Hostname-Zweig mit VM-Seriennummer geprüft
 - [ ] Bildschirmschoner (Fliqlo): in Tabelle A nicht gewählt, mit der Fliqlo-Installation nach M7 verschoben
 - [ ] Seriennummer des MacBook Pro für `mh-mbp` in `vars/macos.yml` eintragen
+- [x] `docs/manuelle-schritte.md` angelegt (SSH von Hand, sudo, Abmelden, Mitteilungen). Die alte Liste „Things that still need to be done manually“ in der README wird in M7/M8 überprüft und übernommen
 
 ### M7 – Playbook-Tasks aufräumen
 - [ ] Bestehende Tasks und Vars sichten: was fliegt raus, was bleibt (Homebrew, MAS, Dotfiles, Shell …)
