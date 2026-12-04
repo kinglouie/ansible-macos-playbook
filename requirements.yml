@@ -6,8 +6,8 @@ collections:
   - name: https://github.com/kinglouie/ansible-collection-macos.git
     type: git
     version: main  # TODO: auf Tag pinnen, sobald es Releases gibt
-
-# Werden in M7 überprüft.
-roles:
-  - name: geerlingguy.homebrew
-  - name: geerlingguy.mas
+  # Homebrew und App Store (Roles geerlingguy.mac.homebrew und geerlingguy.mac.mas).
+  - name: geerlingguy.mac
+    version: ">=1.5.3,<2.0.0"
+  # Module homebrew, homebrew_cask, homebrew_tap.
+  - name: community.general

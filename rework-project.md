@@ -718,10 +718,251 @@ Beschreibung, erlaubte Werte und Beispiele stehen in `roles/settings/README.md` 
 - [x] `docs/manuelle-schritte.md` angelegt (SSH von Hand, sudo, Abmelden, Mitteilungen). Die alte Liste „Things that still need to be done manually“ in der README wird in M7/M8 überprüft und übernommen
 
 ### M7 – Playbook-Tasks aufräumen
-- [ ] Bestehende Tasks und Vars sichten: was fliegt raus, was bleibt (Homebrew, MAS, Dotfiles, Shell …)
-  - [x] Dotfiles: yadm 3 (Repo unter `~/.local/share/yadm/repo.git`), `--no-bootstrap`, Variable in `vars/config.yml`. In der VM getestet: Erstlauf, Idempotenz, vorhandene `.zshrc` wird ersetzt
-  - [ ] Homebrew (VM hat Homebrew für den Dotfiles-Test von Hand bekommen, nach VM-Reset wieder weg). `.zshrc` braucht `antidote` aus Homebrew
-- [ ] Stück für Stück neu aufbauen und einzeln in der VM testen
+Aufbau (vereinbart):
+- **Role `geerlingguy.mac.homebrew`** (Collection `geerlingguy.mac`) installiert Homebrew und die **Basisliste** aus `vars/homebrew.yml`.
+  `homebrew_use_brewfile: false`, `homebrew_upgrade_all_packages: false` (Upgrades später über das Wrapper-Skript, M8).
+- **Eigenes Task-File pro Tool mit Konfiguration** (`tasks/zsh.yml`, `tasks/iterm2.yml`, …): installiert selbst
+  (`community.general.homebrew`/`homebrew_cask`) und konfiguriert danach. Eigener Tag pro Tool.
+- App-Store-Apps über die Role `geerlingguy.mac.mas`.
+
+**So füllst du die Tabellen aus:** Spalte **Behalten?** mit `ja` / `nein`. „Vorschlag“: `Basis` = Basisliste,
+`Task: x` = eigenes Task-File `tasks/x.yml`, `weg` = weglassen, `?` = keine Empfehlung von mir.
+„Hier installiert“ = auf diesem Mac (mh-macstudio) installiert. Fehlende Pakete unter „Ergänzungen M7“.
+
+#### A. Taps
+
+| Behalten? | Paket                                          | Hier installiert | Vorschlag        | Hinweis                                                                                                                |
+|-----------|------------------------------------------------|------------------|------------------|------------------------------------------------------------------------------------------------------------------------|
+|           | `homebrew/core, homebrew/services, caskroom/*` |                  | weg              | gibt es nicht mehr als eigene Taps (in Homebrew enthalten)                                                             |
+|           | `koekeishiya/formulae`                         |                  | ?                | yabai/skhd. Hier ist stattdessen `skhd-zig` (Cask) installiert, yabai gar nicht, `.yabairc` liegt aber in den Dotfiles |
+|           | `felixkratz/formulae`                          | ja               | Task: sketchybar | sketchybar                                                                                                             |
+|           | `ddev/ddev`                                    | ja               | Basis            | ddev                                                                                                                   |
+|           | `jackielii/tap`                                | ja               | ?                | Tap ohne installiertes Paket daraus (evtl. `skhd-zig`)                                                                 |
+
+#### B. Formulae, die hier installiert sind
+
+| Behalten? | Paket                            | Hier installiert | Vorschlag        | Hinweis                                               |
+|-----------|----------------------------------|------------------|------------------|-------------------------------------------------------|
+|           | `zsh`                            | ja               | Task: zsh        | als Login-Shell setzen                                |
+|           | `antidote`                       | ja               | Task: zsh        | zsh-Plugins, wird von `.zshrc` geladen                |
+|           | `yadm`                           |                  | Task: dotfiles   | schon umgesetzt                                       |
+|           | `fzf`                            | ja               | Task: zsh        | von `.zshrc` genutzt?                                 |
+|           | `git`                            | ja               | Basis            |                                                       |
+|           | `gh`                             | ja               | Basis            | GitHub CLI, ersetzt `hub`                             |
+|           | `ripgrep`                        | ja               | Basis            | ersetzt `ack`/`the_silver_searcher`                   |
+|           | `rsync`                          | ja               | Basis            |                                                       |
+|           | `nvm`                            | ja               | Basis            | Node-Versionen; braucht Eintrag in `.zshrc`           |
+|           | `pnpm`                           | ja               | Basis            |                                                       |
+|           | `yarn`                           | ja               | Basis            |                                                       |
+|           | `bun`                            | ja               | Basis            |                                                       |
+|           | `ansible`                        | ja               | Basis            | braucht das Playbook selbst, kommt über install.sh/M8 |
+|           | `ansible-lint`                   | ja               | Basis            |                                                       |
+|           | `ddev/ddev/ddev`                 | ja               | Basis            |                                                       |
+|           | `felixkratz/formulae/sketchybar` | ja               | Task: sketchybar | Dienst starten, Config aus den Dotfiles               |
+|           | `mas`                            |                  | Task: mas        | für die App-Store-Apps (Role geerlingguy.mac.mas)     |
+
+#### C. Formulae aus der alten Liste (`vars/packages_apps.yml`)
+
+| Behalten? | Paket                        | Hier installiert | Vorschlag | Hinweis                                               |
+|-----------|------------------------------|------------------|-----------|-------------------------------------------------------|
+|           | `coreutils`                  |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `binutils`                   |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `diffutils`                  |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `ed`                         |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `findutils`                  |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `gawk`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `gnu-indent`                 |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `gnu-sed`                    |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `gnu-tar`                    |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `gnu-which`                  |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `gnutls`                     |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `grep`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `gzip`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `screen`                     |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `watch`                      |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `wdiff`                      |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `wget`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `bash`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `emacs`                      |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `gdb`                        |                  | weg       | läuft auf Apple Silicon nicht                         |
+|           | `gpatch`                     |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `less`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `m4`                         |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `make`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `nano`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `curl`                       |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `file-formula`               |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `openssh`                    |                  | ?         | GNU-Tools/Updates von 2018                            |
+|           | `perl`                       |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `python`                     |                  | ?         | Python 3 von Homebrew; macOS hat python3 über die CLT |
+|           | `svn`                        |                  | weg       | Subversion                                            |
+|           | `unzip`                      |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `autoconf`                   |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `gettext`                    |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `gpg`                        |                  | ?         | GnuPG, z. B. für signierte Commits                    |
+|           | `readline`                   |                  | weg       | GNU-Tools/Updates von 2018                            |
+|           | `antigen`                    |                  | weg       | durch `antidote` ersetzt                              |
+|           | `htop`                       |                  | Basis     |                                                       |
+|           | `git-standup`                |                  | ?         |                                                       |
+|           | `httpie`                     |                  | ?         |                                                       |
+|           | `iperf`                      |                  | ?         |                                                       |
+|           | `lynx`                       |                  | weg       |                                                       |
+|           | `nmap`                       |                  | ?         |                                                       |
+|           | `neofetch`                   |                  | weg       | nicht mehr in Homebrew, Nachfolger `fastfetch`        |
+|           | `openssl`                    |                  | weg       | kommt als Abhängigkeit                                |
+|           | `p7zip`                      |                  | ?         | heute `sevenzip`                                      |
+|           | `pigz`                       |                  | ?         |                                                       |
+|           | `pv`                         |                  | ?         |                                                       |
+|           | `wrk`                        |                  | ?         |                                                       |
+|           | `zopfli`                     |                  | ?         |                                                       |
+|           | `ack`                        |                  | weg       | `ripgrep` ist installiert                             |
+|           | `tmux`                       |                  | ?         |                                                       |
+|           | `reattach-to-user-namespace` |                  | weg       | seit tmux 2.6 nicht mehr nötig                        |
+|           | `the_silver_searcher`        |                  | weg       | `ripgrep` ist installiert                             |
+|           | `terminal-notifier`          |                  | ?         |                                                       |
+|           | `lua`                        |                  | ?         |                                                       |
+|           | `node`                       |                  | ?         | hier über `nvm`                                       |
+|           | `go`                         |                  | ?         |                                                       |
+|           | `php`                        |                  | ?         | ddev bringt PHP im Container mit                      |
+|           | `python@2`                   |                  | weg       | nicht mehr in Homebrew                                |
+|           | `ruby`                       |                  | ?         |                                                       |
+|           | `elm`                        |                  | ?         |                                                       |
+|           | `r`                          |                  | ?         |                                                       |
+|           | `postgresql`                 |                  | ?         | heute versioniert, z. B. `postgresql@17`              |
+|           | `luajit`                     |                  | weg       | war für vim                                           |
+|           | `yabai`                      |                  | ?         | braucht Tap koekeishiya, siehe Taps                   |
+|           | `exa`                        |                  | weg       | nicht mehr in Homebrew, Nachfolger `eza`              |
+|           | `fasd`                       |                  | weg       | nicht mehr in Homebrew, Nachfolger `zoxide`           |
+|           | `skhd`                       |                  | ?         | hier als Cask `skhd-zig` installiert                  |
+|           | `massren`                    |                  | weg       |                                                       |
+|           | `mosh`                       |                  | ?         |                                                       |
+|           | `rename`                     |                  | ?         |                                                       |
+|           | `ssh-copy-id`                |                  | ?         |                                                       |
+|           | `tree`                       |                  | Basis     |                                                       |
+|           | `vim`                        |                  | ?         | macOS hat vim                                         |
+|           | `neovim`                     |                  | ?         |                                                       |
+|           | `doxygen`                    |                  | weg       |                                                       |
+|           | `hub`                        |                  | weg       | `gh` ist installiert                                  |
+|           | `sqlite`                     |                  | ?         |                                                       |
+|           | `mcrypt`                     |                  | weg       | nicht mehr in Homebrew                                |
+|           | `cppcheck`                   |                  | weg       |                                                       |
+|           | `composer`                   |                  | ?         | ddev bringt Composer mit                              |
+|           | `bash-completion2`           |                  | weg       | heute `bash-completion@2`, nur für bash               |
+|           | `cap-completion`             |                  | weg       | nicht mehr in Homebrew                                |
+|           | `open-completion`            |                  | weg       |                                                       |
+|           | `vagrant-completion`         |                  | weg       | nicht mehr in Homebrew                                |
+|           | `wpcli-completion`           |                  | weg       | nicht mehr in Homebrew                                |
+|           | `exiv2`                      |                  | ?         |                                                       |
+|           | `gifsicle`                   |                  | ?         |                                                       |
+|           | `imagemagick`                |                  | ?         | `with-webp` gibt es nicht mehr, WebP ist eingebaut    |
+|           | `mozjpeg`                    |                  | ?         |                                                       |
+|           | `optipng`                    |                  | ?         |                                                       |
+|           | `pngcheck`                   |                  | ?         |                                                       |
+|           | `webp`                       |                  | ?         |                                                       |
+
+#### D. Casks, die hier installiert sind
+
+| Behalten? | Paket                       | Hier installiert | Vorschlag         | Hinweis                                                     |
+|-----------|-----------------------------|------------------|-------------------|-------------------------------------------------------------|
+|           | `iterm2`                    | ja               | Task: iterm2      | Einstellungen (Ordner für Prefs)                            |
+|           | `visual-studio-code`        | ja               | Basis             |                                                             |
+|           | `1password`                 | ja               | Basis             |                                                             |
+|           | `1password-cli`             | ja               | Basis             |                                                             |
+|           | `claude`                    | ja               | Basis             |                                                             |
+|           | `claude-code`               | ja               | Basis             |                                                             |
+|           | `google-chrome`             | ja               | Basis             |                                                             |
+|           | `slack`                     | ja               | Basis             |                                                             |
+|           | `whatsapp`                  | ja               | Basis             |                                                             |
+|           | `windows-app`               | ja               | Basis             | ersetzt Microsoft Remote Desktop                            |
+|           | `orbstack`                  | ja               | Basis             | Docker-Ersatz                                               |
+|           | `utm`                       | ja               | Basis             |                                                             |
+|           | `figma`                     | ja               | Basis             |                                                             |
+|           | `blender`                   | ja               | Basis             |                                                             |
+|           | `transmit`                  | ja               | Basis             |                                                             |
+|           | `microsoft-word`            | ja               | Basis             |                                                             |
+|           | `microsoft-excel`           | ja               | Basis             |                                                             |
+|           | `microsoft-teams`           | ja               | Basis             |                                                             |
+|           | `onedrive`                  | ja               | Basis             |                                                             |
+|           | `eurkey-next`               | ja               | ?                 | Tastaturlayout, danach evtl. von Hand aktivieren            |
+|           | `skhd-zig`                  | ja               | Task: skhd        | Bedienungshilfen-Freigabe von Hand, Config aus den Dotfiles |
+|           | `font-fira-code-nerd-font`  | ja               | Basis             |                                                             |
+|           | `font-fira-mono-nerd-font`  | ja               | Basis             |                                                             |
+|           | `font-geist-mono-nerd-font` | ja               | Basis             |                                                             |
+|           | `fliqlo`                    |                  | Task: screensaver | statt der Datei unter `files/`, aus M6 verschoben           |
+
+#### E. Casks aus der alten Liste
+
+| Behalten? | Paket                                                                               | Hier installiert | Vorschlag | Hinweis                                                                                              |
+|-----------|-------------------------------------------------------------------------------------|------------------|-----------|------------------------------------------------------------------------------------------------------|
+|           | `alfred`                                                                            |                  | ?         |                                                                                                      |
+|           | `clipy`                                                                             |                  | ?         |                                                                                                      |
+|           | `dash`                                                                              |                  | ?         |                                                                                                      |
+|           | `deluge`                                                                            |                  | weg       | in Homebrew deaktiviert                                                                              |
+|           | `docker`                                                                            |                  | weg       | `orbstack` ist installiert                                                                           |
+|           | `evernote`                                                                          |                  | ?         |                                                                                                      |
+|           | `firefox-nightly`                                                                   |                  | ?         | heute `firefox@nightly`                                                                              |
+|           | `hyper`                                                                             |                  | weg       | eingestellt                                                                                          |
+|           | `iina`                                                                              |                  | ?         | war Standard-App für Videos (M6: nicht übernommen)                                                   |
+|           | `java`                                                                              |                  | weg       | heute `temurin`                                                                                      |
+|           | `macdown`                                                                           |                  | weg       | in Homebrew deaktiviert                                                                              |
+|           | `mailbutler`                                                                        |                  | ?         |                                                                                                      |
+|           | `plexamp`                                                                           |                  | ?         |                                                                                                      |
+|           | `plex-media-player`                                                                 |                  | weg       | heute `plex`                                                                                         |
+|           | `franz`                                                                             |                  | weg       | Nachfolger `ferdium`                                                                                 |
+|           | `syncthing`                                                                         |                  | ?         | heute `syncthing-app`                                                                                |
+|           | `sequel-pro`                                                                        |                  | weg       | eingestellt, Nachfolger `sequel-ace`                                                                 |
+|           | `spotify`                                                                           |                  | ?         |                                                                                                      |
+|           | `skype`                                                                             |                  | weg       | eingestellt                                                                                          |
+|           | `vagrant`                                                                           |                  | ?         |                                                                                                      |
+|           | `vimr`                                                                              |                  | ?         |                                                                                                      |
+|           | `font-fira-code, font-roboto*, *-for-powerline, font-awesome-terminal-fonts`        |                  | weg       | durch die Nerd Fonts oben ersetzt                                                                    |
+|           | `font-meslo-nerd-font, font-hack-nerd-font, font-firacode-nerd-font(-mono)`         |                  | weg       | teils umbenannt (`font-meslo-lg-nerd-font`), `font-fira-code-nerd-font` ist installiert              |
+|           | `qlcolorcode, qlstephen, quicklook-json, quicklook-csv, qlimagesize, webpquicklook` |                  | weg       | in Homebrew deaktiviert oder entfernt, alte Quick-Look-Plugins laufen auf aktuellem macOS nicht mehr |
+|           | `qlmarkdown`                                                                        |                  | ?         | gibt es noch (als App mit Quick-Look-Erweiterung)                                                    |
+
+#### F. App Store (mas)
+
+| Behalten? | App                  | Hier installiert            | Hinweis                                                         |
+|-----------|----------------------|-----------------------------|-----------------------------------------------------------------|
+|           | Keynote              | ja (Keynote Creator Studio) |                                                                 |
+|           | Numbers              | ja (Numbers Creator Studio) |                                                                 |
+|           | Pages                | ja (Pages Creator Studio)   |                                                                 |
+|           | 1Password for Safari | ja                          |                                                                 |
+|           | uBlock Origin Lite   | ja                          |                                                                 |
+|           | GarageBand           | ja                          |                                                                 |
+|           | iMovie               | ja                          |                                                                 |
+|           | Xcode                |                             | groß (über 10 GB); fürs Playbook reichen die Command Line Tools |
+|           | Reeder               |                             |                                                                 |
+|           | RemoteWakeUp         |                             |                                                                 |
+|           | MSRemoteDesktop      |                             | weg: ersetzt durch `windows-app` (Cask)                         |
+
+#### G. Alte Task-Files
+
+| Behalten? | Task-File            | Inhalt                                          | Vorschlag                                                                           |
+|-----------|----------------------|-------------------------------------------------|-------------------------------------------------------------------------------------|
+|           | `shell.yml`          | zsh installieren, in `/etc/shells`, Login-Shell | → `zsh.yml`: zsh + antidote + fzf, Pfad `/opt/homebrew/bin/zsh` (alt: `/usr/local`) |
+|           | `iterm2.yml`         | Updates, Prefs-Ordner, Secure Input aus         | → installiert `iterm2` und setzt die Werte über `macos_pref`                        |
+|           | `dotfiles.yml`       | yadm                                            | erledigt                                                                            |
+|           | `services.yml`       | `brew services start` skhd, yabai               | → in die Tool-Tasks (`sketchybar.yml`, `skhd.yml`)                                  |
+|           | `screensaver.yml`    | Fliqlo-Einstellungen kopieren                   | → Cask `fliqlo` + `screensaver.module` aus M6                                       |
+|           | `extra-packages.yml` | composer, npm, pip, gem global                  | weg, die Paketlisten sind von 2018                                                  |
+|           | `kitty.yml`          | Symlink kitty.conf                              | weg, kitty ist nicht installiert                                                    |
+|           | `macvim.yml`         | MacVim-Fix                                      | weg, MacVim ist nicht installiert                                                   |
+|           | `vim.yml`            | nvim-Symlink, dein-Plugins                      | ?                                                                                   |
+|           | `vimr.yml`           | VimR-Plist-Symlink                              | weg                                                                                 |
+|           | `sublime-text.yml`   | Package Control, Config-Symlinks                | weg, Sublime ist nicht installiert                                                  |
+
+#### Ergänzungen M7 (hier eintragen)
+-
+
+#### Aufgaben
+- [x] Dotfiles: yadm 3 (Repo unter `~/.local/share/yadm/repo.git`), `--no-bootstrap`, Variable in `vars/config.yml`. In der VM getestet: Erstlauf, Idempotenz, vorhandene `.zshrc` wird ersetzt
+- [x] `requirements.yml`: Collection `geerlingguy.mac` statt der Einzel-Roles
+- [x] Tabellen A–G (Basis: alte Listen und was auf diesem Mac installiert ist)
+- [ ] Auswahl (User)
+- [ ] `vars/homebrew.yml` und Tool-Tasks bauen, VM ab Snapshot `Base` (ohne Homebrew) testen, Idempotenz
+- [ ] Casks mit sudo (`.pkg`-Installer) mit `-K` prüfen
+- [ ] `vars/packages_apps.yml` und `vars/settings.yml` löschen, wenn alles übernommen ist
 - [ ] README neu schreiben
 
 ### M8 – Wrapper-Skript im `$PATH`
