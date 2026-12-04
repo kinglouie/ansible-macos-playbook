@@ -1,4 +1,13 @@
 ---
-- name: geerlingguy.homebrew
-- name: geerlingguy.mas
-- name: kinglouie.macos
+# Achtung Entwicklung: ./collections/ansible_collections/kinglouie/macos ist ein Symlink auf ~/dev/ansible-collection-macos.
+# Deshalb Collections nicht ohne -p installieren (Standardziel wäre ./collections):
+#   ansible-galaxy collection install -r requirements.yml -p ~/.ansible/collections
+collections:
+  - name: https://github.com/kinglouie/ansible-collection-macos.git
+    type: git
+    version: main  # TODO: auf Tag pinnen, sobald es Releases gibt
+
+# Werden in M7 überprüft.
+roles:
+  - name: geerlingguy.homebrew
+  - name: geerlingguy.mas

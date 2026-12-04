@@ -45,7 +45,7 @@ Entscheidungen unten festgehalten.
 | E5 | Backend für Preferences | `macos_pref` bleibt beim ursprünglichen Ansatz aus [PR #35683](https://github.com/ansible/ansible/pull/35683): **direkter Zugriff auf die Core-Foundation-Preferences-API** (über cfprefsd wie native Apps, verschachtelte Dicts/Arrays, `state: replace\|merge\|absent`, `user`/`host`). Neu: **ctypes statt PyObjC**, siehe M2. Damit fallen alle Abhängigkeiten außer der Python-Standardbibliothek weg. Die Role nutzt nur noch `macos_pref`. | ✅ entschieden, Machbarkeit in M2 |
 | E6 | Ansible auf dem Host | Installation per `brew install ansible` (installiert: ansible 15.1.0 / ansible-core 2.22.1) | ✅ erledigt |
 | E7 | sudo in der VM | `NOPASSWD` per `/etc/sudoers.d/mh`, **nur in der VM** | ✅ entschieden |
-| E8 | Collection-Repo | `kinglouie/ansible-collection-macos`, Collection-Name `kinglouie.macos`, Modulname bleibt `macos_pref` | ✅ entschieden |
+| E8 | Collection-Repo | `kinglouie/ansible-collection-macos` (öffentlich), Collection-Name `kinglouie.macos`, Modulname bleibt `macos_pref`, Role heißt `kinglouie.macos.settings` | ✅ entschieden |
 
 ---
 
@@ -136,15 +136,17 @@ Erkenntnisse aus den VM-Tests (macOS 27):
 - [x] `ansible-test sanity` (validate-modules, pep8, pylint, compile, import) grün
 - [x] E5 abgeschlossen
 
-### M3 – Collection `kinglouie.macos` anlegen
-- [x] Lokales Repo `~/dev/ansible-collection-macos` mit Grundgerüst (`galaxy.yml`, `meta/runtime.yml`, `plugins/`, `tests/`, LICENSE GPL-3.0+, README)
+### M3 – Collection `kinglouie.macos` anlegen ✅
+- [x] Repo [kinglouie/ansible-collection-macos](https://github.com/kinglouie/ansible-collection-macos) (öffentlich, Branch `main`), Grundgerüst, LICENSE GPL-3.0+, README
 - [x] Modul übernommen (siehe M2)
-- [x] Dev-Einbindung: Symlink `collections/ansible_collections/kinglouie/macos` → `~/dev/ansible-collection-macos` (wird von Git ignoriert)
-- [ ] GitHub-Repo `kinglouie/ansible-collection-macos` anlegen und pushen
-- [ ] Role übernehmen (zunächst unverändert), Pfad `roles/<name>` festlegen
-- [ ] Prod-Einbindung im Playbook: `requirements.yml` mit Git-Quelle (Version pinnen, sobald Tags existieren)
-- [ ] `ansible-lint` einrichten. `ansible-test sanity` läuft nur in einem Pfad `ansible_collections/kinglouie/macos`, siehe README → Skript oder CI
-- [ ] Altes Repo `ansible-role-macos`: README-Hinweis mit Link auf die Collection, danach archivieren
+- [x] Role per `git subtree` **mit Historie** nach `roles/settings` übernommen → `kinglouie.macos.settings` (Code bis M4 unverändert; Travis, `requirements.yml`, Test-Playbook und `galaxy_info` entfernt)
+- [x] Dev-Einbindung: Symlink `collections/ansible_collections/kinglouie/macos` → `~/dev/ansible-collection-macos`. `collections_path = ./collections:~/.ansible/collections`, der Symlink hat Vorrang.
+- [x] Prod-Einbindung: `requirements.yml` mit Git-Quelle. Installation aus GitHub getestet (`ansible-galaxy collection install git+https://…`).
+  **Achtung:** Collections immer mit `-p ~/.ansible/collections` installieren, sonst wird der Dev-Symlink in `./collections` überschrieben. Der Wrapper (M8) übernimmt das.
+- [x] `main.yml` verweist auf `kinglouie.macos.settings`
+- [x] Altes Repo `ansible-role-macos`: README-Hinweis + Beschreibung mit Link, archiviert
+- [ ] Version auf Tag pinnen, sobald es Releases gibt (z. B. `v1.0.0` nach M4/M5)
+- [ ] `ansible-lint` einrichten und ein Sanity-Skript bzw. CI (GitHub Actions, macOS-Runner?) → kann nach M4 kommen
 
 ### M4 – Role-Redesign („nur gesetzte Keys“)
 - [ ] Neue Variablen-Struktur entwerfen
@@ -176,8 +178,7 @@ Erkenntnisse aus den VM-Tests (macOS 27):
 ---
 
 ## Offene Fragen
-1. GitHub-Repo `kinglouie/ansible-collection-macos` jetzt anlegen (öffentlich?) und pushen?
-2. Name der Role innerhalb der Collection: `kinglouie.macos.defaults`, `kinglouie.macos.settings` oder `kinglouie.macos.system`?
+1. Die alte Role ist evtl. noch auf Ansible Galaxy veröffentlicht (Badge in der alten README). Soll sie dort als deprecated markiert bzw. gelöscht werden? Das geht nur manuell über galaxy.ansible.com.
 
 ## Log
 - 2026-12-04: Bestandsaufnahme, Projektdatei neu strukturiert.
@@ -187,3 +188,4 @@ Erkenntnisse aus den VM-Tests (macOS 27):
 - 2026-12-04: sudo NOPASSWD und Festplattenvollzugriff in der VM verifiziert, VM bereit für neuen Snapshot `Base`.
 - 2026-12-04: **M1 abgeschlossen.** Inventories, `ansible.cfg` und `scripts/vm-reset.sh` angelegt und getestet. Hinweis: Das brew-Ansible gibt beim Start eine `CryptographyDeprecationWarning` (DSA) aus. Das ist harmlos und kommt aus dem Homebrew-Paket.
 - 2026-12-04: **M2 abgeschlossen.** `macos_pref` mit ctypes neu geschrieben, Collection lokal angelegt (M3 teilweise). Alle Unit-, Integrations- und Sanity-Tests grün.
+- 2026-12-04: **M3 abgeschlossen.** Collection öffentlich auf GitHub, Role mit Historie als `kinglouie.macos.settings` übernommen, altes Role-Repo archiviert.
