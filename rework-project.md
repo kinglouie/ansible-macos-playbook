@@ -99,27 +99,51 @@ braucht das Terminal (Ghostty/iTerm/…) den Festplattenvollzugriff. Das kommt s
 - [x] `scripts/vm-reset.sh` getestet (Markerdatei verschwindet nach Reset)
 - [x] `ansible vm -m ping`, `-m setup` und `become` grün, ebenso `ansible local -m ping`
 
-### M2 – Modul `macos_pref` modernisieren
+### M2 – Modul `macos_pref` modernisieren ✅
 Ziel: Grenzen von `defaults` und `community.general.osx_defaults` umgehen. Letzteres kennt z. B. keine Dicts und kein
 Merge in verschachtelten Strukturen, weil es nur den `defaults`-Befehl aufruft.
 
-Technischer Ansatz (Vorschlag): Core Foundation per **`ctypes`** (Standardbibliothek) ansprechen statt per PyObjC.
-- Lesen: `CFPreferencesCopyAppValue` bzw. `CFPreferencesCopyValue`, dann `CFPropertyListCreateData` (XML) und `plistlib.loads`
-- Schreiben: `plistlib.dumps`, dann `CFPropertyListCreateWithData`, `CFPreferencesSetValue` und `CFPreferencesSynchronize`
-- Die Typkonvertierung (dict/array/data/date/bool/int/float/string) übernimmt so komplett `plistlib`, und ctypes braucht nur
-  ein gutes Dutzend CF-Funktionen.
+Umsetzung: Neu geschrieben in `~/dev/ansible-collection-macos`:
+- `plugins/module_utils/cfprefs.py`: CoreFoundation per **`ctypes`**. Werte gehen per `CFPropertyListCreateData` bzw.
+  `CFPropertyListCreateWithData` als XML-plist hin und her, die Typen bildet `plistlib` ab. Keine Abhängigkeiten außer der Standardbibliothek.
+- `plugins/module_utils/prefs_tree.py`: Key-Pfade, Deep-Merge, typstrenger Vergleich, Typumwandlung (reines Python, ohne macOS testbar).
+- `plugins/modules/macos_pref.py`: das Modul.
 
-- [ ] Prototyp: ctypes-Lese-/Schreibzugriff in der VM verifizieren (verschachtelte Dicts in `com.apple.finder`, `currentHost`, `anyUser` mit sudo, sandboxed Domains wie Safari)
-- [ ] Modul umbauen: PyObjC durch ctypes ersetzen, `six`/`ANSIBLE_METADATA` entfernen, Check-Mode und `--diff`
-- [ ] Bestehende Features erhalten: `state: replace|merge|absent`, verschachtelte Keys (`a:b:0`), `user`/`host`
-- [ ] Tests: Unit-Tests lokal, Integrationstests gegen die VM
-- [ ] E5 abschließen
+Interface (Änderungen gegenüber dem PR von 2018):
+- `state: present|merge|absent` (statt `replace|merge|absent`)
+- `key` optional bei `state: merge` + Dict-Wert: setzt mehrere Top-Level-Keys einer Domain in einem Task. Das passt gut zum Role-Redesign (M4).
+- `key` auch als Liste (für Key-Namen mit `:`). Fehlende Zwischenebenen werden als Dict angelegt.
+- `type` nur noch explizit. Die automatische Erkennung von Datums- und Base64-Strings ist entfallen.
+- Neu: `container: auto|never`. Sandboxed Apps wie Safari schreiben automatisch in den App-Container (wie `defaults`).
+- Neu: Diff-Mode, Rückgabe `domain` (tatsächlich verwendeter Pfad).
+
+Behobene Bugs aus dem alten Modul:
+- `false`, `0` und `""` wurden nie geschrieben (`if self.value:`).
+- `merge` erkannte geänderte verschachtelte Werte nicht (es prüfte nur auf neue Keys).
+- Lesen per `CopyAppValue` fiel auf `NSGlobalDomain` zurück, dadurch war der Vergleich falsch.
+
+Erkenntnisse aus den VM-Tests (macOS 27):
+- Ohne Container-Umleitung landen Safari-Einstellungen in `~/Library/Preferences` und werden von Safari ignoriert.
+- **CFPreferences-Falle:** Hat der Prozess einen Key gelesen, verwirft `CFPreferencesSetValue` stillschweigend Werte,
+  die per `CFEqual` gleich sind (`50` statt `50.0`, `1` statt `true`). Lösung: Der Key wird vor dem Schreiben immer erst entfernt
+  (beides vor einem einzigen `Synchronize`).
+
+- [x] Prototyp in der VM verifiziert (alle Typen, verschachtelte Werte in `com.apple.finder`, `currentHost`, `anyUser`, Pfad-Domains, Safari-Container)
+- [x] Modul neu geschrieben: ctypes statt PyObjC, kein `six`/`ANSIBLE_METADATA`, Check-Mode und Diff
+- [x] Features erhalten: `merge`, verschachtelte Keys (`a:b:0`), `user`/`host`, Pfad-Domains
+- [x] Unit-Tests (32, laufen auf dem Host und in der VM mit Python 3.9)
+- [x] Integrationstests gegen die VM (`tests/integration/run.yml`, 62 Tasks, wiederholbar ohne Reset)
+- [x] `ansible-test sanity` (validate-modules, pep8, pylint, compile, import) grün
+- [x] E5 abgeschlossen
 
 ### M3 – Collection `kinglouie.macos` anlegen
-- [ ] Neues Repo `~/dev/ansible-collection-macos` (GitHub: `kinglouie/ansible-collection-macos`?), Grundgerüst (`galaxy.yml`, `plugins/modules/`, `roles/`, `meta/runtime.yml`)
-- [ ] Modul übernehmen, Role übernehmen (zunächst unverändert)
-- [ ] Im Playbook einbinden (dev: Symlink, prod: `requirements.yml` mit Git-Quelle)
-- [ ] `ansible-lint` und `ansible-test sanity` einrichten
+- [x] Lokales Repo `~/dev/ansible-collection-macos` mit Grundgerüst (`galaxy.yml`, `meta/runtime.yml`, `plugins/`, `tests/`, LICENSE GPL-3.0+, README)
+- [x] Modul übernommen (siehe M2)
+- [x] Dev-Einbindung: Symlink `collections/ansible_collections/kinglouie/macos` → `~/dev/ansible-collection-macos` (wird von Git ignoriert)
+- [ ] GitHub-Repo `kinglouie/ansible-collection-macos` anlegen und pushen
+- [ ] Role übernehmen (zunächst unverändert), Pfad `roles/<name>` festlegen
+- [ ] Prod-Einbindung im Playbook: `requirements.yml` mit Git-Quelle (Version pinnen, sobald Tags existieren)
+- [ ] `ansible-lint` einrichten. `ansible-test sanity` läuft nur in einem Pfad `ansible_collections/kinglouie/macos`, siehe README → Skript oder CI
 - [ ] Altes Repo `ansible-role-macos`: README-Hinweis mit Link auf die Collection, danach archivieren
 
 ### M4 – Role-Redesign („nur gesetzte Keys“)
@@ -152,7 +176,8 @@ Technischer Ansatz (Vorschlag): Core Foundation per **`ctypes`** (Standardbiblio
 ---
 
 ## Offene Fragen
-- Keine aktuell.
+1. GitHub-Repo `kinglouie/ansible-collection-macos` jetzt anlegen (öffentlich?) und pushen?
+2. Name der Role innerhalb der Collection: `kinglouie.macos.defaults`, `kinglouie.macos.settings` oder `kinglouie.macos.system`?
 
 ## Log
 - 2026-12-04: Bestandsaufnahme, Projektdatei neu strukturiert.
@@ -161,3 +186,4 @@ Technischer Ansatz (Vorschlag): Core Foundation per **`ctypes`** (Standardbiblio
 - 2026-12-04: CLT in der VM verifiziert, `ansible -m ping` gegen `mh-vm.local` erfolgreich. Der Hostname der VM ist aktuell `localhost`, wird später über die Role gesetzt.
 - 2026-12-04: sudo NOPASSWD und Festplattenvollzugriff in der VM verifiziert, VM bereit für neuen Snapshot `Base`.
 - 2026-12-04: **M1 abgeschlossen.** Inventories, `ansible.cfg` und `scripts/vm-reset.sh` angelegt und getestet. Hinweis: Das brew-Ansible gibt beim Start eine `CryptographyDeprecationWarning` (DSA) aus. Das ist harmlos und kommt aus dem Homebrew-Paket.
+- 2026-12-04: **M2 abgeschlossen.** `macos_pref` mit ctypes neu geschrieben, Collection lokal angelegt (M3 teilweise). Alle Unit-, Integrations- und Sanity-Tests grün.
