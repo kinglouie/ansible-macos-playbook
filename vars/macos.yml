@@ -69,7 +69,7 @@ macos_settings:
       download: false
       install_macos: false
       install_security: true
-      install_apps: false
+      install_apps: true
 
   default_apps:
     handlers:
