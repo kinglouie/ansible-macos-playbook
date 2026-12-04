@@ -65,10 +65,10 @@ macos_settings:
     dsstore_on_usb: false
     crash_reporter_dialog: none
     software_update:
-      check: false
+      check: true
       download: false
       install_macos: false
-      install_security: false
+      install_security: true
       install_apps: false
 
   default_apps:
