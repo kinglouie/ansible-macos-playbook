@@ -527,14 +527,192 @@ Was nicht wirkt, trägst du hier ein. Ich entferne es dann aus dem Katalog oder 
 - [x] Tote Settings entfernt (`dock.hidden_apps_translucent`, `spaces.animation_duration`), Safari-Entwicklermenü und Screenshot-Ort korrigiert
 
 ### M6 – Eigene Settings im Playbook
-Kommt nach M5: Ich erstelle die Liste der Settings aus deinem alten Playbook (`vars/settings.yml`) mit deinen alten Werten.
-Du entscheidest, was bleibt, und ergänzt neue Wünsche. Daraus entsteht `vars/macos.yml`.
+Hier geht es um deine Werte. Welche Settings es gibt, steht in M5 bzw. in der README der Role (Werte, Beispiele).
 
-- [ ] Liste der alten Playbook-Settings mit Werten (Basis: Katalog aus M5)
+**So füllst du die Tabellen aus:**
+- **Tabelle A:** Spalte **Behalten?** mit `ja` / `nein`. Für einen anderen Wert schreibst du ihn in die Spalte **Behalten?**.
+- **Tabelle C:** Spalte **Wert**, nur wo du etwas setzen willst. Leer bedeutet: wird nicht gesetzt, macOS-Standard.
+- Weitere Wünsche ohne passendes Setting unter „Ergänzungen M6“.
+
+#### A. Alte Settings mit neuem Namen
+
+| # | Alt (`vars/settings.yml`) | Alter Wert | Neues Setting | Neuer Wert | Hinweis | Behalten? |
+|---|---------------------------|------------|---------------|------------|---------|-----------|
+| 1 | `system.hostname.*` | mh-mbp | `system.hostname` | `mh-mbp` | setzt ComputerName, HostName und LocalHostName | |
+| 2 | `system.ui.interface_style` | Dark | `appearance.style` | `dark` | wirkt nach Abmelden | |
+| 3 | `system.ui.expand_save_panel` | yes | `windows.expand_save_panel` | `true` |  | |
+| 4 | `system.ui.expand_print_panel` | yes | `windows.expand_print_panel` | `true` |  | |
+| 5 | `system.ui.titlebar_doubleclick_action` | Minimize | `windows.titlebar_double_click` | `minimize` |  | |
+| 6 | `system.ui.enable_focus_ring` | no | `windows.focus_ring_animation` | `false` | alt: Animation des Fokusrings | |
+| 7 | `system.ui.show_all_file_extensions` | yes | `finder.show_all_extensions` | `true` |  | |
+| 8 | `system.ui.enable_springloading_directories + _delay` | yes, 2 | `windows.spring_loading` | `{ enabled: true, delay: 2 }` | 2 s ist lang, Standard ca. 0.5 | |
+| 9 | `system.ui.window_resize_speed` | 0.001 | `windows.resize_time` | `0.001` |  | |
+| 10 | `system.ui.enable_opening_closing_window_animations` | no | `windows.animations` | `false` |  | |
+| 11 | `system.screensaver.activation_delay` | 300 | `screensaver.idle_time` | `300` | Sekunden | |
+| 12 | `system.screensaver.screensaver` | Fliqlo | `screensaver.module` | `{ name: Fliqlo, path: ~/Library/Screen Savers/Fliqlo.saver }` | Installation von Fliqlo ist ein Task im Playbook (M7) | |
+| 13 | `system.input.enable_auto_correct` | no | `text.auto_correct` | `false` |  | |
+| 14 | `system.input.enable_smart_quotes` | no | `text.smart_quotes` | `false` |  | |
+| 15 | `system.input.enable_smart_dashes` | no | `text.smart_dashes` | `false` |  | |
+| 16 | `system.input.enable_automatic_capitalization` | no | `text.auto_capitalize` | `false` |  | |
+| 17 | `system.input.enable_automatic_periods` | no | `text.double_space_period` | `false` |  | |
+| 18 | `system.input.enable_continuous_spell_checking` | no | `text.continuous_spell_checking` | `false` |  | |
+| 19 | `system.input.key_repeat_rate` | 2 | `keyboard.key_repeat_rate` | `2` | kleiner = schneller | |
+| 20 | `system.input.initial_key_repeat_delay` | 22 | `keyboard.initial_key_repeat_delay` | `22` |  | |
+| 21 | `system.input.enable_full_keyboard_access` | yes | `keyboard.navigation` | `true` | Tab-Navigation in Dialogen | |
+| 22 | `system.input.enable_press_and_hold` | no | `keyboard.press_and_hold` | `false` | Tastenwiederholung statt Akzent-Menü | |
+| 23 | `system.security.enable_quarantine` | no | `system.quarantine` | `false` | kein „aus dem Internet geladen“-Dialog | |
+| 24 | `system.misc.save_application_state_on_quit` | yes | `windows.restore_on_reopen` | `true` |  | |
+| 25 | `system.misc.disable_dsstore_on_network_shares` | yes | `system.dsstore_on_network` | `false` | Logik umgedreht | |
+| 26 | `system.misc.disable_dsstore_on_usb_drives` | yes | `system.dsstore_on_usb` | `false` | Logik umgedreht | |
+| 27 | `system.misc.save_new_docs_to_icloud` | no | `windows.save_to_icloud_by_default` | `false` |  | |
+| 28 | `system.misc.enable_ssh` | yes | `system.remote_login` | `true` |  | |
+| 29 | `system.misc.enable_crash_reporter` | no | `system.crash_reporter_dialog` | `false` |  | |
+| 30 | `system.misc.enable_startup_sound` | no | `sound.startup_chime` | `false` |  | |
+| 31 | `system.misc.enable_hibernation` | no | `power.hibernate_mode` | `0` | ⚠️ Auf Apple Silicon ist 3 Standard. 0 heißt: bei leerem Akku gehen ungesicherte Daten verloren. Empfehlung: weglassen | |
+| 32 | `system.default_applications` | IINA (avi, flv, mkv, mov, mp4, mpg), MacDown (md), VS Code (cfg, css, inc, js, json, php, scss, txt, yml) | `default_apps.handlers` | gleich, als Dict `{ mkv: com.colliderli.iina, … }` | Nutzt du MacDown noch? Fehlende Apps werden übersprungen | |
+| 33 | `finder.new_window_target` | PfHm | `finder.new_window_target` | `{ target: home }` |  | |
+| 34 | `finder.show_file_extensions_warning` | no | `finder.warn_on_extension_change` | `false` |  | |
+| 35 | `finder.warn_before_emptying_the_trash` | no | `finder.warn_on_empty_trash` | `false` |  | |
+| 36 | `finder.show_all_files` | yes | `finder.show_all_files` | `true` | versteckte Dateien | |
+| 37 | `finder.keep_folders_on_top` | yes | `finder.folders_first` | `{ windows: true }` | neu: auch `desktop` möglich | |
+| 38 | `finder.show_full_path_in_titlebar` | yes | `finder.show_posix_path_in_title` | `true` |  | |
+| 39 | `finder.show_pathbar` | yes | `finder.show_pathbar` | `true` |  | |
+| 40 | `finder.show_statusbar` | yes | `finder.show_statusbar` | `true` |  | |
+| 41 | `finder.enable_quit_menu_item` | yes | `finder.quit_menu_item` | `true` |  | |
+| 42 | `finder.default_view_style` | clmv | `finder.default_view_style` | `column` |  | |
+| 43 | `finder.show_*_on_desktop` | alle yes | `finder.desktop_icons` | `{ hard_drives: true, external_drives: true, servers: true, removable_media: true }` |  | |
+| 44 | `finder.hide_user_library` | no | `finder.show_library_folder` | `true` |  | |
+| 45 | `finder.hide_system_volumes` | no | `finder.show_volumes_folder` | `true` |  | |
+| 46 | `finder.expand_infopane` | alle yes | `finder.info_panes_expanded` | `{ general: true, more_info: true, name_extension: true, comments: true, open_with: true, preview: true, sharing_permissions: true }` |  | |
+| 47 | `finder.iconview_*` | grid, 60, 50, info yes, label bottom no, text 12, preview yes | `finder.icon_view` | `{ arrange_by: grid, grid_spacing: 60, icon_size: 50, show_item_info: true, label_on_bottom: false, text_size: 12, show_icon_preview: true }` | gilt für Schreibtisch und Finder-Fenster | |
+| 48 | `finder.disable_all_animations` | yes | `finder.animations` | `false` |  | |
+| 49 | `dock.autohide` | yes | `dock.autohide` | `true` |  | |
+| 50 | `dock.tile_size` | 50 | `dock.tile_size` | `50` |  | |
+| 51 | `dock.show_idicator_lights` | yes | `dock.show_indicators` | `true` |  | |
+| 52 | `dock.fade_in_time` | 0 | `dock.autohide_delay` | `0` | Dock erscheint ohne Verzögerung | |
+| 53 | `dock.rearrange_spaces_by_last_use` | no | `spaces.rearrange_by_recent_use` | `false` |  | |
+| 54 | `dock.apps + spacers` | Reeder, Safari, Musik, ␣, Mail, Erinnerungen, Fantastical 2, Evernote, Franz, Nachrichten, ␣, iTerm, Tower, VS Code, Transmit, Parallels, Remote Desktop | `dock.apps` | Liste von Pfaden, `spacer` dazwischen | Bitte neue Liste angeben. „Fantastical 2“ heißt heute „Fantastical“, „Microsoft Remote Desktop“ heißt „Windows App“ | |
+| 55 | `safari.show_full_url_in_address_bar` | yes | `safari.show_full_url` | `true` |  | |
+| 56 | `safari.open_safe_files_automatically` | no | `safari.open_safe_downloads` | `false` |  | |
+| 57 | `safari.enable_status_bar` | yes | `safari.show_status_bar` | `true` |  | |
+| 58 | `safari.enable_developer_menu` | yes | `safari.developer_features` | `true` |  | |
+| 59 | `safari.autofill_passwords` | no | `safari.autofill_passwords` | `false` |  | |
+| 60 | `safari.show_favorites_bar` | yes | `safari.show_favorites_bar` | `true` |  | |
+| 61 | `safari.search_with_word_start_only` | no | `safari.find_word_starts_only` | `false` |  | |
+| 62 | `mail.address_include_name_on_pasteboard` | no | `mail.copy_addresses_with_name` | `false` | noch auf dem echten Mac zu prüfen | |
+| 63 | `textedit.default_doc_plaintext` | yes | `textedit.plain_text` | `true` |  | |
+| 64 | `terminal.enable_secure_keyboard_entry` | no | `terminal.secure_keyboard_entry` | `false` |  | |
+
+#### B. Alte Settings, die wegfallen
+
+| Alt | Alter Wert | Grund |
+|-----|------------|-------|
+| `system.ui.enable_subpixel_font_rendering` | yes | Gibt es seit macOS 10.14 nicht mehr. Nicht in der Role (M5: nein). |
+| `system.ui.disable_dashboard` | yes | Dashboard gibt es seit macOS 10.15 nicht mehr. |
+| `system.screensaver.ask_password + _delay` | yes, 0 | Nicht per defaults setzbar (Sperrbildschirm-Einstellungen). Nicht in der Role (M5: nein). |
+| `system.input.enable_space_hotkeys` | yes | Nicht in der Role (M5: nein). Tastenkürzel für Spaces von Hand in den Systemeinstellungen. |
+| `system.security.enable_gatekeeper` | no | Nicht in der Role (M5: nein). Lässt sich auf macOS 27 nicht mehr per Befehl abschalten. |
+| `system.misc.disable_disk_image_verification` | yes | Nicht in der Role (M5: nein). |
+| `system.misc.disable_spotlight_network_indexing` | yes | Nicht in der Role (M5: nein). |
+| `system.misc.enable_sudden_motion_sensor` | yes | Gibt es mit SSDs nicht mehr. Nicht in der Role (M5: nein). |
+| `finder.enable_quicklook_text_selection` | yes | Wirkt seit Jahren nicht mehr. Nicht in der Role (M5: nein). |
+| `dock.hidden_items_translucent` | yes | Wirkt auf macOS 27 nicht mehr (M5 geprüft). |
+| `dock.apps_remove_undefined` | true | Ist jetzt immer so: `dock.apps` ersetzt den Inhalt. |
+| `safari.disable_thumbnail_cache` | yes | Nicht in der Role (M5: nein). |
+
+Außerdem setzt das alte Playbook in `tasks/iterm2.yml` und `tasks/macvim.yml` App-Einstellungen per `osx_defaults`. Die räumen wir in M7 auf. Sie können dort über `macos_preferences` laufen.
+
+#### C. Weitere Settings der Role (bisher nicht in deinem Playbook)
+Beschreibung, erlaubte Werte und Beispiele stehen in `roles/settings/README.md` der Collection.
+
+| Setting | Wert |
+|---------|------|
+| `appearance.accent_color` | |
+| `appearance.highlight_color` | |
+| `appearance.sidebar_icon_size` | |
+| `appearance.show_scrollbars` | |
+| `appearance.scrollbar_click_jumps` | |
+| `appearance.liquid_glass` | |
+| `appearance.reduce_transparency` | |
+| `appearance.reduce_motion` | |
+| `windows.prefer_tabs` | |
+| `windows.ask_to_keep_changes` | |
+| `windows.toolbar_title_hover_delay` | |
+| `desktop.click_wallpaper_reveals_desktop` | |
+| `desktop.stage_manager` | |
+| `desktop.tiling_drag_to_edge` | |
+| `desktop.tiling_option_key` | |
+| `desktop.tiled_window_margins` | |
+| `desktop.show_widgets` | |
+| `desktop.show_items` | |
+| `spaces.group_windows_by_app` | |
+| `spaces.separate_per_display` | |
+| `spaces.switch_to_app_space` | |
+| `hot_corners.top_left` | |
+| `hot_corners.top_right` | |
+| `hot_corners.bottom_left` | |
+| `hot_corners.bottom_right` | |
+| `dock.show_recents` | |
+| `dock.magnification` | |
+| `dock.magnification_size` | |
+| `dock.position` | |
+| `dock.minimize_effect` | |
+| `dock.minimize_into_app` | |
+| `dock.autohide_duration` | |
+| `dock.launch_animation` | |
+| `dock.scroll_to_open` | |
+| `dock.only_running_apps` | |
+| `dock.others` | |
+| `finder.list_view` | |
+| `finder.remove_old_trash_items` | |
+| `finder.search_scope` | |
+| `finder.open_folders_in_tabs` | |
+| `finder.show_recent_tags` | |
+| `finder.show_preview_pane` | |
+| `keyboard.fn_key_action` | |
+| `keyboard.standard_function_keys` | |
+| `text.inline_predictions` | |
+| `trackpad.tap_to_click` | |
+| `trackpad.three_finger_drag` | |
+| `trackpad.secondary_click` | |
+| `trackpad.tracking_speed` | |
+| `trackpad.force_click` | |
+| `mouse.tracking_speed` | |
+| `input.natural_scrolling` | |
+| `screenshots.location` | |
+| `screenshots.format` | |
+| `screenshots.window_shadow` | |
+| `screenshots.show_thumbnail` | |
+| `screenshots.include_date` | |
+| `menubar.autohide` | |
+| `menubar.clock` | |
+| `menubar.battery_percentage` | |
+| `sound.ui_sounds` | |
+| `sound.volume_feedback` | |
+| `power.display_sleep` | |
+| `power.system_sleep` | |
+| `power.wake_on_network` | |
+| `power.power_nap` | |
+| `power.low_power_mode` | |
+| `system.timezone` | |
+| `system.photos_open_on_device` | |
+| `system.time_machine_offer_new_disks` | |
+| `system.software_update` | |
+| `mail.threading` | |
+| `textedit.encoding_utf8` | |
+| `activity_monitor.show_processes` | |
+| `disk_utility.show_all_devices` | |
+
+#### Ergänzungen M6 (hier eintragen)
+-
+
+#### Aufgaben
+- [x] Liste der alten Playbook-Settings mit Werten (Basis: Katalog aus M5)
 - [ ] Auswahl und neue Wünsche (User)
 - [ ] `vars/macos.yml` von Grund auf neu aufbauen (nur gewünschte Settings)
 - [ ] `main.yml`: alle anderen Rollen und Tasks auskommentieren, nur die macOS-Role aktiv
 - [ ] Vollständiger Lauf gegen VM-Snapshot `Base`, danach Idempotenz-Lauf (0 changed)
+- [ ] Bildschirmschoner (Fliqlo) mit echtem Wert prüfen (aus M5)
 
 ### M7 – Playbook-Tasks aufräumen
 - [ ] Bestehende Tasks und Vars sichten: was fliegt raus, was bleibt (Homebrew, MAS, Dotfiles, Shell …)
