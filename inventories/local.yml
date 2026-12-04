@@ -1,0 +1,8 @@
+---
+# Der eigene Rechner: das Playbook läuft lokal ohne SSH.
+local:
+  hosts:
+    localhost:
+      ansible_connection: local
+      # Python der Xcode Command Line Tools, wie in der VM.
+      ansible_python_interpreter: /usr/bin/python3

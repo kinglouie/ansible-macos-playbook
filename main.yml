@@ -1,7 +1,6 @@
 ---
 
 - hosts: all
-  connection: local
   vars_files:
     - vars/packages_apps.yml
     - vars/settings.yml

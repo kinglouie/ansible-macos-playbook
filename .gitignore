@@ -1,6 +1,7 @@
 /.ansible
 *.retry
 /roles*
+/collections
 
 
 # OS generated files #
