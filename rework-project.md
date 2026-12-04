@@ -484,8 +484,8 @@ Beide Ergänzungen gibt es schon: `safari.show_status_bar` (Pfad beim Hovern) un
 1. Lauf: `scripts/vm-reset.sh && ansible-playbook ~/dev/ansible-collection-macos/tests/integration/targets/settings/examples.yml`
 2. Danach in der VM **ab- und wieder anmelden**. Manche Settings wirken erst danach, z. B. `appearance.style`, `keyboard.*` und `text.*`.
 
-- [ ] `appearance.liquid_glass` (neu, `NSGlassTintAmount`, 0.0 = klar, 1.0 = getönt, stufenlos): Steht der Regler nach dem Setzen auf dem Wert, wirkt er ohne Abmelden? Ermittelt in der VM: Das Verschieben des Reglers schaltet „Transparenz reduzieren“ aus.
-- [ ] `appearance.style: dark`: dunkles Design. Bitte auch `light` und `auto` probieren. Für „hell“ schreibt die Role `AppleInterfaceStyle = Light`, für macOS zählt aber nur `Dark`. Sollte passen, ist aber ungetestet.
+- [x] `appearance.liquid_glass` (neu, `NSGlassTintAmount`, 0.0 = klar, 1.0 = getönt, stufenlos): funktioniert. Laufende Apps übernehmen den Wert erst beim App-Start, nach dem Abmelden oder wenn die Systemeinstellungen den Fokus bekommen. Die Benachrichtigung, die das live auslöst, ist noch nicht gefunden. Das Verschieben des Reglers schaltet „Transparenz reduzieren“ aus.
+- [x] `appearance.style`: `dark`, `light` und `auto` funktionieren in der VM, jeweils erst nach dem Ab- und Anmelden. Die Systemeinstellungen zeigen den richtigen Wert.
 - [ ] Dock:
   - Mail, Abstand, Safari links.
   - Downloads rechts als Stapel im Raster, sortiert nach Hinzugefügt.
