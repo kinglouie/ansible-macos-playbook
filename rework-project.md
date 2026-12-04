@@ -303,7 +303,7 @@ Quelle: `alt` = in der alten Role, `neu` = bisher nicht vorhanden. (Einschätzun
 | 42 | `dock.minimize_effect`         | Effekt beim Minimieren (Genie/Skalieren)                | `com.apple.dock mineffect`                         | ✅            | neu    |     ja     |
 | 43 | `dock.minimize_into_app`       | Fenster in App-Symbol minimieren                        | `com.apple.dock minimize-to-application`           | ✅            | neu    |     ja     |
 | 44 | `dock.show_indicators`         | Punkte für geöffnete Apps                               | `com.apple.dock show-process-indicators`           | ✅            | alt    |     ja     |
-| 45 | `dock.hidden_apps_translucent` | Ausgeblendete Apps transparent                          | `com.apple.dock showhidden`                        | ✅            | alt    |     ja     |
+| 45 | `dock.hidden_apps_translucent` | Ausgeblendete Apps transparent                          | `com.apple.dock showhidden`                        | ❌ tot (VM-Test), entfernt | alt    |     ja     |
 | 46 | `dock.autohide_delay`          | Verzögerung beim Einblenden                             | `com.apple.dock autohide-delay`                    | ✅            | alt    |     ja     |
 | 47 | `dock.autohide_duration`       | Dauer der Ein-/Ausblende-Animation                      | `com.apple.dock autohide-time-modifier`            | ✅            | neu    |     ja     |
 | 48 | `dock.launch_animation`        | Hüpfende Symbole beim App-Start                         | `com.apple.dock launchanim`                        | ✅            | neu    |     ja     |
@@ -490,7 +490,7 @@ Beide Ergänzungen gibt es schon: `safari.show_status_bar` (Pfad beim Hovern) un
   - Downloads rechts als Stapel im Raster, sortiert nach Hinzugefügt.
   - Autohide und Größe.
   - Aktive Ecken: oben links Mission Control, oben rechts Mitteilungen, unten links ⌘ + Bildschirm sperren, unten rechts Schreibtisch.
-- [ ] `dock.hidden_apps_translucent`: eine App mit ⌘H ausblenden, ihr Symbol wird halbtransparent.
+- [x] ~~`dock.hidden_apps_translucent`~~: **tot.** Kein Effekt mit `showhidden = true`, auch nicht nach Dock-Neustart und mit „Transparenz reduzieren“ aus. Aus dem Katalog entfernt.
 - [ ] `dock.scroll_to_open`: über einem Dock-Symbol nach oben scrollen, die Fenster der App werden gezeigt.
 - [ ] `spaces.rearrange_by_recent_use: false`: Spaces bleiben in ihrer Reihenfolge. `spaces.animation_duration: 0.1`: Mission Control öffnet schneller.
 - [ ] Finder:
@@ -577,3 +577,4 @@ Du entscheidest, was bleibt, und ergänzt neue Wünsche. Daraus entsteht `vars/m
 - 2026-12-04: M4-Entwurf entschieden: Katalog-Ansatz, Präfix `macos_`, ein einheitlicher `macos_settings`-Baum für alle Backends, `macos_preferences` als Hintertür.
 - 2026-12-04: **M4 (Technik) abgeschlossen.** Filter `settings_plan`, Katalog mit 12 Start-Einträgen, Backend scutil, generierte Doku, `tools/test.sh`. Alle Tests grün (Unit, Lint, Sanity, VM-Integration).
 - 2026-12-04: **M5 umgesetzt** (bis auf die manuelle Prüfung). 137 Settings im Katalog, `menubar.items` entfällt. Neue Backends pmset, nvram, chflags und systemsetup, neue Module `dock_items` und `default_apps`. Alle Tests grün, inkl. VM-Lauf aller Beispielwerte mit Idempotenz und Check-Mode.
+- 2026-12-04: Manuelle Prüfung: `dock.hidden_apps_translucent` (`showhidden`) wirkt auf macOS 27 nicht mehr, aus dem Katalog entfernt.
