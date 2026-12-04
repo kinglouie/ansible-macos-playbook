@@ -142,7 +142,7 @@ macos_settings:
       - /System/Applications/Music.app
 
   screenshots:
-    location: "{{ ansible_facts.user_dir }}/Downloads"
+    location: ~/Downloads  # so schreibt es auch macOS selbst
 
   menubar:
     autohide: true
