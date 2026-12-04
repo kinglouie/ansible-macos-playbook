@@ -484,6 +484,7 @@ Beide Ergänzungen gibt es schon: `safari.show_status_bar` (Pfad beim Hovern) un
 1. Lauf: `scripts/vm-reset.sh && ansible-playbook ~/dev/ansible-collection-macos/tests/integration/targets/settings/examples.yml`
 2. Danach in der VM **ab- und wieder anmelden**. Manche Settings wirken erst danach, z. B. `appearance.style`, `keyboard.*` und `text.*`.
 
+- [ ] `appearance.liquid_glass` (neu, `NSGlassTintAmount`, 0.0 = klar, 1.0 = getönt, stufenlos): Steht der Regler nach dem Setzen auf dem Wert, wirkt er ohne Abmelden? Ermittelt in der VM: Das Verschieben des Reglers schaltet „Transparenz reduzieren“ aus.
 - [ ] `appearance.style: dark`: dunkles Design. Bitte auch `light` und `auto` probieren. Für „hell“ schreibt die Role `AppleInterfaceStyle = Light`, für macOS zählt aber nur `Dark`. Sollte passen, ist aber ungetestet.
 - [ ] Dock:
   - Mail, Abstand, Safari links.
@@ -578,3 +579,4 @@ Du entscheidest, was bleibt, und ergänzt neue Wünsche. Daraus entsteht `vars/m
 - 2026-12-04: **M4 (Technik) abgeschlossen.** Filter `settings_plan`, Katalog mit 12 Start-Einträgen, Backend scutil, generierte Doku, `tools/test.sh`. Alle Tests grün (Unit, Lint, Sanity, VM-Integration).
 - 2026-12-04: **M5 umgesetzt** (bis auf die manuelle Prüfung). 137 Settings im Katalog, `menubar.items` entfällt. Neue Backends pmset, nvram, chflags und systemsetup, neue Module `dock_items` und `default_apps`. Alle Tests grün, inkl. VM-Lauf aller Beispielwerte mit Idempotenz und Check-Mode.
 - 2026-12-04: Manuelle Prüfung: `dock.hidden_apps_translucent` (`showhidden`) wirkt auf macOS 27 nicht mehr, aus dem Katalog entfernt.
+- 2026-12-04: Neues Setting `appearance.liquid_glass` (`NSGlassTintAmount`). Der Reset von `reduceTransparency` um 11:44 kam vom Verschieben des Liquid-Glass-Reglers, nicht von der Role.
