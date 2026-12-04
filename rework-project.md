@@ -36,16 +36,16 @@ Entscheidungen unten festgehalten.
 
 ## Entscheidungen
 
-| # | Thema | Entscheidung | Status |
-|---|-------|--------------|--------|
-| E1 | Verteilung von Modul + Role | Eine **Ansible Collection `kinglouie.macos`** (neues Repo) mit `plugins/modules/macos_pref.py` und der Role darin. Das Playbook bindet sie über `requirements.yml` (`type: git`, gepinnte Version) ein. Das alte Repo `ansible-role-macos` wird danach mit einem Hinweis und Link auf die Collection archiviert. | ✅ entschieden |
-| E2 | Lokale Entwicklung Playbook + Collection | **Kein Git-Submodule.** Das Collection-Repo liegt unter `~/dev/`, das Playbook nutzt es über `collections_path` in der `ansible.cfg` und einen Symlink. Für Produktion wird per `ansible-galaxy` aus Git installiert. | ✅ entschieden |
-| E3 | Testen | Ansible läuft auf dem Host, Ziel ist die UTM-VM per SSH (`mh@mh-vm.local`). Vor jedem Testlauf wird ein UTM-Snapshot per `utmctl snapshot restore` wiederhergestellt. | ✅ entschieden |
-| E4 | Role-Design | Nur die Settings schreiben, die der User **explizit** definiert. Keine Merges mit `*_defaults` mehr. Dokumentation und Validierung über `meta/argument_specs.yml` und die README. | ✅ entschieden |
-| E5 | Backend für Preferences | `macos_pref` bleibt beim ursprünglichen Ansatz aus [PR #35683](https://github.com/ansible/ansible/pull/35683): **direkter Zugriff auf die Core-Foundation-Preferences-API** (über cfprefsd wie native Apps, verschachtelte Dicts/Arrays, `state: replace\|merge\|absent`, `user`/`host`). Neu: **ctypes statt PyObjC**, siehe M2. Damit fallen alle Abhängigkeiten außer der Python-Standardbibliothek weg. Die Role nutzt nur noch `macos_pref`. | ✅ entschieden, Machbarkeit in M2 |
-| E6 | Ansible auf dem Host | Installation per `brew install ansible` (installiert: ansible 15.1.0 / ansible-core 2.22.1) | ✅ erledigt |
-| E7 | sudo in der VM | `NOPASSWD` per `/etc/sudoers.d/mh`, **nur in der VM** | ✅ entschieden |
-| E8 | Collection-Repo | `kinglouie/ansible-collection-macos` (öffentlich), Collection-Name `kinglouie.macos`, Modulname bleibt `macos_pref`, Role heißt `kinglouie.macos.settings` | ✅ entschieden |
+| #  | Thema                                    | Entscheidung                                                                                                                                                                                                                                                                                                                                                                                                                                      | Status                           |
+|----|------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------|
+| E1 | Verteilung von Modul + Role              | Eine **Ansible Collection `kinglouie.macos`** (neues Repo) mit `plugins/modules/macos_pref.py` und der Role darin. Das Playbook bindet sie über `requirements.yml` (`type: git`, gepinnte Version) ein. Das alte Repo `ansible-role-macos` wird danach mit einem Hinweis und Link auf die Collection archiviert.                                                                                                                                  | ✅ entschieden                    |
+| E2 | Lokale Entwicklung Playbook + Collection | **Kein Git-Submodule.** Das Collection-Repo liegt unter `~/dev/`, das Playbook nutzt es über `collections_path` in der `ansible.cfg` und einen Symlink. Für Produktion wird per `ansible-galaxy` aus Git installiert.                                                                                                                                                                                                                             | ✅ entschieden                    |
+| E3 | Testen                                   | Ansible läuft auf dem Host, Ziel ist die UTM-VM per SSH (`mh@mh-vm.local`). Vor jedem Testlauf wird ein UTM-Snapshot per `utmctl snapshot restore` wiederhergestellt.                                                                                                                                                                                                                                                                             | ✅ entschieden                    |
+| E4 | Role-Design                              | Nur die Settings schreiben, die der User **explizit** definiert. Keine Merges mit `*_defaults` mehr. Dokumentation und Validierung über `meta/argument_specs.yml` und die README.                                                                                                                                                                                                                                                                 | ✅ entschieden                    |
+| E5 | Backend für Preferences                  | `macos_pref` bleibt beim ursprünglichen Ansatz aus [PR #35683](https://github.com/ansible/ansible/pull/35683): **direkter Zugriff auf die Core-Foundation-Preferences-API** (über cfprefsd wie native Apps, verschachtelte Dicts/Arrays, `state: replace\|merge\|absent`, `user`/`host`). Neu: **ctypes statt PyObjC**, siehe M2. Damit fallen alle Abhängigkeiten außer der Python-Standardbibliothek weg. Die Role nutzt nur noch `macos_pref`. | ✅ entschieden, Machbarkeit in M2 |
+| E6 | Ansible auf dem Host                     | Installation per `brew install ansible` (installiert: ansible 15.1.0 / ansible-core 2.22.1)                                                                                                                                                                                                                                                                                                                                                       | ✅ erledigt                       |
+| E7 | sudo in der VM                           | `NOPASSWD` per `/etc/sudoers.d/mh`, **nur in der VM**                                                                                                                                                                                                                                                                                                                                                                                             | ✅ entschieden                    |
+| E8 | Collection-Repo                          | `kinglouie/ansible-collection-macos` (öffentlich), Collection-Name `kinglouie.macos`, Modulname bleibt `macos_pref`, Role heißt `kinglouie.macos.settings`                                                                                                                                                                                                                                                                                        | ✅ entschieden                    |
 
 ---
 
@@ -237,226 +237,227 @@ Legende: ✔︎ schon im Katalog · ✅ funktioniert sehr wahrscheinlich · ❓ 
 Quelle: `alt` = in der alten Role, `neu` = bisher nicht vorhanden. (Einschätzung nach Wissensstand bis ca. macOS 26, verifiziert wird in der VM.)
 
 #### Darstellung (`appearance`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 1 | `appearance.style` | Hell / Dunkel / Automatisch | `-g AppleInterfaceStyle`, `AppleInterfaceStyleSwitchesAutomatically` | ✅ | alt | |
-| 2 | `appearance.accent_color` | Akzentfarbe | `-g AppleAccentColor` | ✅ | neu | |
-| 3 | `appearance.highlight_color` | Textauswahlfarbe | `-g AppleHighlightColor` | ❓ | neu | |
-| 4 | `appearance.sidebar_icon_size` | Symbolgröße in Seitenleisten (klein/mittel/groß) | `-g NSTableViewDefaultSizeMode` | ✅ | neu | |
-| 5 | `appearance.show_scrollbars` | Rollbalken anzeigen (automatisch/beim Scrollen/immer) | `-g AppleShowScrollBars` | ✅ | alt | |
-| 6 | `appearance.scrollbar_click_jumps` | Klick in Rollbalken springt zur Stelle | `-g AppleScrollerPagingBehavior` | ✅ | neu | |
-| 7 | `appearance.reduce_transparency` | Transparenz reduzieren | `com.apple.universalaccess reduceTransparency` | ❓ | neu | |
-| 8 | `appearance.reduce_motion` | Bewegung reduzieren | `com.apple.universalaccess reduceMotion` | ❓ | neu | |
-| 9 | `appearance.subpixel_font_rendering` | Subpixel-Schriftglättung | `-g AppleFontSmoothing` | ❌ | alt | |
-| 10 | `appearance.menubar_transparency` | Transparente Menüleiste | `-g AppleEnableMenuBarTransparency` | ❌ | alt | |
+| #  | Setting (Name in der Role)           | Beschreibung                                          | Technik                                                              | Einschätzung | Quelle | In Role? |
+|----|--------------------------------------|-------------------------------------------------------|----------------------------------------------------------------------|--------------|--------|----------|
+| 1  | `appearance.style`                   | Hell / Dunkel / Automatisch                           | `-g AppleInterfaceStyle`, `AppleInterfaceStyleSwitchesAutomatically` | ✅            | alt    |    ja     |
+| 2  | `appearance.accent_color`            | Akzentfarbe                                           | `-g AppleAccentColor`                                                | ✅            | neu    |    ja      |
+| 3  | `appearance.highlight_color`         | Textauswahlfarbe                                      | `-g AppleHighlightColor`                                             | ❓            | neu    |    ja      |
+| 4  | `appearance.sidebar_icon_size`       | Symbolgröße in Seitenleisten (klein/mittel/groß)      | `-g NSTableViewDefaultSizeMode`                                      | ✅            | neu    |    ja      |
+| 5  | `appearance.show_scrollbars`         | Rollbalken anzeigen (automatisch/beim Scrollen/immer) | `-g AppleShowScrollBars`                                             | ✅            | alt    |     ja     |
+| 6  | `appearance.scrollbar_click_jumps`   | Klick in Rollbalken springt zur Stelle                | `-g AppleScrollerPagingBehavior`                                     | ✅            | neu    |      ja    |
+| 7  | `appearance.reduce_transparency`     | Transparenz reduzieren                                | `com.apple.universalaccess reduceTransparency`                       | ❓            | neu    |      ja    |
+| 8  | `appearance.reduce_motion`           | Bewegung reduzieren                                   | `com.apple.universalaccess reduceMotion`                             | ❓            | neu    |      ja    |
+| 9  | `appearance.subpixel_font_rendering` | Subpixel-Schriftglättung                              | `-g AppleFontSmoothing`                                              | ❌            | alt    |          |
+| 10 | `appearance.menubar_transparency`    | Transparente Menüleiste                               | `-g AppleEnableMenuBarTransparency`                                  | ❌            | alt    |          |
 
 #### Fenster und Dokumente (`windows`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 11 | `windows.titlebar_double_click` | Aktion bei Doppelklick auf Titelleiste | `-g AppleActionOnDoubleClick` | ✅ | alt | |
-| 12 | `windows.prefer_tabs` | Tabs beim Öffnen von Dokumenten bevorzugen | `-g AppleWindowTabbingMode` | ✅ | neu | |
-| 13 | `windows.restore_on_reopen` | Fenster beim Neustart einer App wiederherstellen | `-g NSQuitAlwaysKeepsWindows` | ✅ | alt | |
-| 14 | `windows.ask_to_keep_changes` | Beim Schließen fragen, ob Änderungen behalten werden | `-g NSCloseAlwaysConfirmsChanges` | ✅ | neu | |
-| 15 | `windows.expand_save_panel` | Sichern-Dialog immer ausgeklappt | `-g NSNavPanelExpandedStateForSaveMode(2)` | ✅ | alt | |
-| 16 | `windows.expand_print_panel` | Drucken-Dialog immer ausgeklappt | `-g PMPrintingExpandedStateForPrint(2)` | ✅ | alt | |
-| 17 | `windows.save_to_icloud_by_default` | Neue Dokumente standardmäßig in iCloud sichern | `-g NSDocumentSaveNewDocumentsToCloud` | ✅ | alt | |
-| 18 | `windows.animations` | Animationen beim Öffnen/Schließen von Fenstern | `-g NSAutomaticWindowAnimationsEnabled` | ❓ | alt | |
-| 19 | `windows.resize_time` | Dauer der Größenänderungs-Animation | `-g NSWindowResizeTime` | ❓ | alt | |
-| 20 | `windows.focus_ring_animation` | Animierter Fokusrahmen | `-g NSUseAnimatedFocusRing` | ❓ | alt | |
-| 21 | `windows.spring_loading` | Ordner öffnen sich beim Darüberziehen (+ Verzögerung) | `-g com.apple.springing.enabled/.delay` | ❓ | alt | |
-| 22 | `windows.toolbar_title_hover_delay` | Verzögerung bis Dokument-Titelmenü erscheint | `-g NSToolbarTitleViewRolloverDelay` | ✅ | neu | |
+| #  | Setting (Name in der Role)          | Beschreibung                                          | Technik                                    | Einschätzung | Quelle | In Role? |
+|----|-------------------------------------|-------------------------------------------------------|--------------------------------------------|--------------|--------|----------|
+| 11 | `windows.titlebar_double_click`     | Aktion bei Doppelklick auf Titelleiste                | `-g AppleActionOnDoubleClick`              | ✅            | alt    |     ja     |
+| 12 | `windows.prefer_tabs`               | Tabs beim Öffnen von Dokumenten bevorzugen            | `-g AppleWindowTabbingMode`                | ✅            | neu    |     ja     |
+| 13 | `windows.restore_on_reopen`         | Fenster beim Neustart einer App wiederherstellen      | `-g NSQuitAlwaysKeepsWindows`              | ✅            | alt    |      ja    |
+| 14 | `windows.ask_to_keep_changes`       | Beim Schließen fragen, ob Änderungen behalten werden  | `-g NSCloseAlwaysConfirmsChanges`          | ✅            | neu    |     ja     |
+| 15 | `windows.expand_save_panel`         | Sichern-Dialog immer ausgeklappt                      | `-g NSNavPanelExpandedStateForSaveMode(2)` | ✅            | alt    |      ja    |
+| 16 | `windows.expand_print_panel`        | Drucken-Dialog immer ausgeklappt                      | `-g PMPrintingExpandedStateForPrint(2)`    | ✅            | alt    |      ja    |
+| 17 | `windows.save_to_icloud_by_default` | Neue Dokumente standardmäßig in iCloud sichern        | `-g NSDocumentSaveNewDocumentsToCloud`     | ✅            | alt    |     ja     |
+| 18 | `windows.animations`                | Animationen beim Öffnen/Schließen von Fenstern        | `-g NSAutomaticWindowAnimationsEnabled`    | ❓            | alt    |      ja    |
+| 19 | `windows.resize_time`               | Dauer der Größenänderungs-Animation                   | `-g NSWindowResizeTime`                    | ❓            | alt    |      ja    |
+| 20 | `windows.focus_ring_animation`      | Animierter Fokusrahmen                                | `-g NSUseAnimatedFocusRing`                | ❓            | alt    |      ja    |
+| 21 | `windows.spring_loading`            | Ordner öffnen sich beim Darüberziehen (+ Verzögerung) | `-g com.apple.springing.enabled/.delay`    | ❓            | alt    |     ja     |
+| 22 | `windows.toolbar_title_hover_delay` | Verzögerung bis Dokument-Titelmenü erscheint          | `-g NSToolbarTitleViewRolloverDelay`       | ✅            | neu    |     ja     |
 
 #### Schreibtisch und Fensterverwaltung (`desktop`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 23 | `desktop.click_wallpaper_reveals_desktop` | Klick auf Hintergrund blendet Fenster aus | `com.apple.WindowManager EnableStandardClickToShowDesktop` | ✅ | neu | |
-| 24 | `desktop.stage_manager` | Stage Manager | `com.apple.WindowManager GloballyEnabled` | ✅ | neu | |
-| 25 | `desktop.tiling_drag_to_edge` | Fenster durch Ziehen an den Rand kacheln | `com.apple.WindowManager EnableTilingByEdgeDrag` | ✅ | neu | |
-| 26 | `desktop.tiling_option_key` | Kacheln mit gedrückter Wahltaste | `com.apple.WindowManager EnableTilingOptionAccelerator` | ✅ | neu | |
-| 27 | `desktop.tiled_window_margins` | Abstände zwischen gekachelten Fenstern | `com.apple.WindowManager EnableTiledWindowMargins` | ✅ | neu | |
-| 28 | `desktop.show_widgets` | Widgets auf dem Schreibtisch | `com.apple.WindowManager StandardHideWidgets` | ✅ | neu | |
-| 29 | `desktop.show_items` | Objekte auf dem Schreibtisch anzeigen | `com.apple.WindowManager StandardHideDesktopIcons` | ✅ | neu | |
+| #  | Setting (Name in der Role)                | Beschreibung                              | Technik                                                    | Einschätzung | Quelle | In Role? |
+|----|-------------------------------------------|-------------------------------------------|------------------------------------------------------------|--------------|--------|----------|
+| 23 | `desktop.click_wallpaper_reveals_desktop` | Klick auf Hintergrund blendet Fenster aus | `com.apple.WindowManager EnableStandardClickToShowDesktop` | ✅            | neu    |     ja     |
+| 24 | `desktop.stage_manager`                   | Stage Manager                             | `com.apple.WindowManager GloballyEnabled`                  | ✅            | neu    |     ja     |
+| 25 | `desktop.tiling_drag_to_edge`             | Fenster durch Ziehen an den Rand kacheln  | `com.apple.WindowManager EnableTilingByEdgeDrag`           | ✅            | neu    |     ja     |
+| 26 | `desktop.tiling_option_key`               | Kacheln mit gedrückter Wahltaste          | `com.apple.WindowManager EnableTilingOptionAccelerator`    | ✅            | neu    |     ja     |
+| 27 | `desktop.tiled_window_margins`            | Abstände zwischen gekachelten Fenstern    | `com.apple.WindowManager EnableTiledWindowMargins`         | ✅            | neu    |      ja    |
+| 28 | `desktop.show_widgets`                    | Widgets auf dem Schreibtisch              | `com.apple.WindowManager StandardHideWidgets`              | ✅            | neu    |     ja     |
+| 29 | `desktop.show_items`                      | Objekte auf dem Schreibtisch anzeigen     | `com.apple.WindowManager StandardHideDesktopIcons`         | ✅            | neu    |     ja     |
 
 #### Spaces und Mission Control (`spaces`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 30 | `spaces.rearrange_by_recent_use` | Spaces nach letzter Nutzung anordnen | `com.apple.dock mru-spaces` | ✅ | alt | |
-| 31 | `spaces.group_windows_by_app` | Fenster in Mission Control nach App gruppieren | `com.apple.dock expose-group-apps` | ✅ | neu | |
-| 32 | `spaces.separate_per_display` | Separate Spaces pro Bildschirm (Abmelden nötig) | `com.apple.spaces spans-displays` | ✅ | neu | |
-| 33 | `spaces.switch_to_app_space` | Beim App-Wechsel zum Space mit offenen Fenstern springen | `-g AppleSpacesSwitchOnActivate` | ✅ | neu | |
-| 34 | `spaces.switch_hotkeys` | ⌃1–9 wechselt zu Schreibtisch 1–9 | `com.apple.symbolichotkeys` 118–126 | ✅ | alt | |
-| 35 | `spaces.animation_duration` | Animationsdauer von Mission Control | `com.apple.dock expose-animation-duration` | ❓ | neu | |
+| #  | Setting (Name in der Role)       | Beschreibung                                             | Technik                                    | Einschätzung | Quelle | In Role? |
+|----|----------------------------------|----------------------------------------------------------|--------------------------------------------|--------------|--------|----------|
+| 30 | `spaces.rearrange_by_recent_use` | Spaces nach letzter Nutzung anordnen                     | `com.apple.dock mru-spaces`                | ✅            | alt    |     ja     |
+| 31 | `spaces.group_windows_by_app`    | Fenster in Mission Control nach App gruppieren           | `com.apple.dock expose-group-apps`         | ✅            | neu    |     ja     |
+| 32 | `spaces.separate_per_display`    | Separate Spaces pro Bildschirm (Abmelden nötig)          | `com.apple.spaces spans-displays`          | ✅            | neu    |    ja      |
+| 33 | `spaces.switch_to_app_space`     | Beim App-Wechsel zum Space mit offenen Fenstern springen | `-g AppleSpacesSwitchOnActivate`           | ✅            | neu    |     ja     |
+| 34 | `spaces.switch_hotkeys`          | ⌃1–9 wechselt zu Schreibtisch 1–9                        | `com.apple.symbolichotkeys` 118–126        | ✅            | alt    |          |
+| 35 | `spaces.animation_duration`      | Animationsdauer von Mission Control                      | `com.apple.dock expose-animation-duration` | ❓            | neu    |     ja     |
 
 #### Aktive Ecken (`hot_corners`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 36 | `hot_corners.top_left / top_right / bottom_left / bottom_right` | Aktion + Modifier-Taste je Ecke | `com.apple.dock wvous-*-corner/-modifier` | ✅ | neu | |
+| #  | Setting (Name in der Role)                                      | Beschreibung                    | Technik                                   | Einschätzung | Quelle | In Role? |
+|----|-----------------------------------------------------------------|---------------------------------|-------------------------------------------|--------------|--------|----------|
+| 36 | `hot_corners.top_left / top_right / bottom_left / bottom_right` | Aktion + Modifier-Taste je Ecke | `com.apple.dock wvous-*-corner/-modifier` | ✅            | neu    |   ja       |
 
 #### Dock (`dock`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 37 | `dock.autohide` | Automatisch aus-/einblenden | `com.apple.dock autohide` | ✔︎ | alt | |
-| 38 | `dock.tile_size` | Symbolgröße | `com.apple.dock tilesize` | ✔︎ | alt | |
-| 39 | `dock.show_recents` | Vorgeschlagene/zuletzt benutzte Apps | `com.apple.dock show-recents` | ✔︎ | neu | |
-| 40 | `dock.magnification` | Vergrößerung (+ Größe) | `com.apple.dock magnification/largesize` | ✅ | neu | |
-| 41 | `dock.position` | Position links/unten/rechts | `com.apple.dock orientation` | ✅ | neu | |
-| 42 | `dock.minimize_effect` | Effekt beim Minimieren (Genie/Skalieren) | `com.apple.dock mineffect` | ✅ | neu | |
-| 43 | `dock.minimize_into_app` | Fenster in App-Symbol minimieren | `com.apple.dock minimize-to-application` | ✅ | neu | |
-| 44 | `dock.show_indicators` | Punkte für geöffnete Apps | `com.apple.dock show-process-indicators` | ✅ | alt | |
-| 45 | `dock.hidden_apps_translucent` | Ausgeblendete Apps transparent | `com.apple.dock showhidden` | ✅ | alt | |
-| 46 | `dock.autohide_delay` | Verzögerung beim Einblenden | `com.apple.dock autohide-delay` | ✅ | alt | |
-| 47 | `dock.autohide_duration` | Dauer der Ein-/Ausblende-Animation | `com.apple.dock autohide-time-modifier` | ✅ | neu | |
-| 48 | `dock.launch_animation` | Hüpfende Symbole beim App-Start | `com.apple.dock launchanim` | ✅ | neu | |
-| 49 | `dock.scroll_to_open` | Scrollen auf Symbol zeigt Fenster der App | `com.apple.dock scroll-to-open` | ✅ | neu | |
-| 50 | `dock.only_running_apps` | Nur laufende Apps im Dock | `com.apple.dock static-only` | ✅ | neu | |
-| 51 | `dock.apps` | Apps im Dock in fester Reihenfolge, inkl. Abstandhalter | `dockutil` oder `persistent-apps` per `macos_pref` | ✅ | alt | |
-| 52 | `dock.others` | Ordner/Stapel rechts im Dock | `dockutil` oder `persistent-others` | ✅ | neu | |
+| #  | Setting (Name in der Role)     | Beschreibung                                            | Technik                                            | Einschätzung | Quelle | In Role? |
+|----|--------------------------------|---------------------------------------------------------|----------------------------------------------------|--------------|--------|----------|
+| 37 | `dock.autohide`                | Automatisch aus-/einblenden                             | `com.apple.dock autohide`                          | ✔︎           | alt    |     ja     |
+| 38 | `dock.tile_size`               | Symbolgröße                                             | `com.apple.dock tilesize`                          | ✔︎           | alt    |     ja     |
+| 39 | `dock.show_recents`            | Vorgeschlagene/zuletzt benutzte Apps                    | `com.apple.dock show-recents`                      | ✔︎           | neu    |     ja     |
+| 40 | `dock.magnification`           | Vergrößerung (+ Größe)                                  | `com.apple.dock magnification/largesize`           | ✅            | neu    |     ja     |
+| 41 | `dock.position`                | Position links/unten/rechts                             | `com.apple.dock orientation`                       | ✅            | neu    |     ja     |
+| 42 | `dock.minimize_effect`         | Effekt beim Minimieren (Genie/Skalieren)                | `com.apple.dock mineffect`                         | ✅            | neu    |     ja     |
+| 43 | `dock.minimize_into_app`       | Fenster in App-Symbol minimieren                        | `com.apple.dock minimize-to-application`           | ✅            | neu    |     ja     |
+| 44 | `dock.show_indicators`         | Punkte für geöffnete Apps                               | `com.apple.dock show-process-indicators`           | ✅            | alt    |     ja     |
+| 45 | `dock.hidden_apps_translucent` | Ausgeblendete Apps transparent                          | `com.apple.dock showhidden`                        | ✅            | alt    |     ja     |
+| 46 | `dock.autohide_delay`          | Verzögerung beim Einblenden                             | `com.apple.dock autohide-delay`                    | ✅            | alt    |     ja     |
+| 47 | `dock.autohide_duration`       | Dauer der Ein-/Ausblende-Animation                      | `com.apple.dock autohide-time-modifier`            | ✅            | neu    |     ja     |
+| 48 | `dock.launch_animation`        | Hüpfende Symbole beim App-Start                         | `com.apple.dock launchanim`                        | ✅            | neu    |     ja     |
+| 49 | `dock.scroll_to_open`          | Scrollen auf Symbol zeigt Fenster der App               | `com.apple.dock scroll-to-open`                    | ✅            | neu    |      ja    |
+| 50 | `dock.only_running_apps`       | Nur laufende Apps im Dock                               | `com.apple.dock static-only`                       | ✅            | neu    |     ja     |
+| 51 | `dock.apps`                    | Apps im Dock in fester Reihenfolge, inkl. Abstandhalter | `dockutil` oder `persistent-apps` per `macos_pref` | ✅            | alt    |     ja     |
+| 52 | `dock.others`                  | Ordner/Stapel rechts im Dock                            | `dockutil` oder `persistent-others`                | ✅            | neu    |     ja     |
 
 #### Finder (`finder`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 53 | `finder.show_all_files` | Versteckte Dateien anzeigen | `AppleShowAllFiles` | ✔︎ | alt | |
-| 54 | `finder.show_pathbar` | Pfadleiste | `ShowPathbar` | ✔︎ | alt | |
-| 55 | `finder.show_statusbar` | Statusleiste | `ShowStatusBar` | ✔︎ | alt | |
-| 56 | `finder.default_view_style` | Darstellung neuer Fenster | `FXPreferredViewStyle` | ✔︎ | alt | |
-| 57 | `finder.icon_view` | Symbolansicht (Größe, Raster, Text, Info, Anordnung) | `*ViewSettings:IconViewSettings` | ✔︎ | alt | |
-| 58 | `finder.list_view` | Listenansicht (Symbolgröße, Textgröße, Ordnergrößen berechnen, relative Datumsangaben) | `*ViewSettings:ListViewSettings` | ✅ | neu | |
-| 59 | `finder.show_all_extensions` | Alle Dateiendungen anzeigen | `-g AppleShowAllExtensions` | ✅ | alt | |
-| 60 | `finder.warn_on_extension_change` | Warnung beim Ändern der Dateiendung | `FXEnableExtensionChangeWarning` | ✅ | alt | |
-| 61 | `finder.warn_on_empty_trash` | Warnung vor dem Leeren des Papierkorbs | `WarnOnEmptyTrash` | ✅ | alt | |
-| 62 | `finder.remove_old_trash_items` | Objekte nach 30 Tagen aus dem Papierkorb löschen | `FXRemoveOldTrashItems` | ✅ | neu | |
-| 63 | `finder.folders_first` | Ordner oben (in Fenstern / auf dem Schreibtisch) | `_FXSortFoldersFirst(OnDesktop)` | ✅ | alt | |
-| 64 | `finder.show_posix_path_in_title` | Vollen Pfad in der Titelleiste | `_FXShowPosixPathInTitle` | ✅ | alt | |
-| 65 | `finder.search_scope` | Suchbereich (aktueller Ordner / Mac / vorheriger) | `FXDefaultSearchScope` | ✅ | alt | |
-| 66 | `finder.new_window_target` | Ziel neuer Fenster (Home, Schreibtisch, Ordner …) | `NewWindowTarget(Path)` | ✅ | alt | |
-| 67 | `finder.open_folders_in_tabs` | Ordner in Tabs statt neuen Fenstern öffnen | `FinderSpawnTab` | ✅ | neu | |
-| 68 | `finder.desktop_shows_*` | Auf dem Schreibtisch: interne/externe Laufwerke, Server, Wechselmedien | `Show…OnDesktop` | ✅ | alt | |
-| 69 | `finder.show_recent_tags` | Zuletzt benutzte Tags in der Seitenleiste | `ShowRecentTags` | ✅ | neu | |
-| 70 | `finder.show_preview_pane` | Vorschau-Spalte | `ShowPreviewPane` | ✅ | neu | |
-| 71 | `finder.info_panes_expanded` | Ausgeklappte Bereiche im Informationsfenster | `FXInfoPanesExpanded` | ✅ | alt | |
-| 72 | `finder.show_library_folder` | ~/Library sichtbar | `chflags nohidden ~/Library` | ✅ | alt | |
-| 73 | `finder.show_volumes_folder` | /Volumes sichtbar | `chflags nohidden /Volumes` | ❓ | alt | |
-| 74 | `finder.quit_menu_item` | Menüpunkt „Finder beenden“ | `QuitMenuItem` | ❓ | alt | |
-| 75 | `finder.animations` | Animationen (z. B. Informationsfenster) | `DisableAllAnimations` | ❓ | alt | |
-| 76 | `finder.quicklook_text_selection` | Text in QuickLook markieren | `QLEnableTextSelection` | ❌ | alt | |
+| #  | Setting (Name in der Role)        | Beschreibung                                                                           | Technik                          | Einschätzung | Quelle | In Role? |
+|----|-----------------------------------|----------------------------------------------------------------------------------------|----------------------------------|--------------|--------|----------|
+| 53 | `finder.show_all_files`           | Versteckte Dateien anzeigen                                                            | `AppleShowAllFiles`              | ✔︎           | alt    |    ja      |
+| 54 | `finder.show_pathbar`             | Pfadleiste                                                                             | `ShowPathbar`                    | ✔︎           | alt    |    ja      |
+| 55 | `finder.show_statusbar`           | Statusleiste                                                                           | `ShowStatusBar`                  | ✔︎           | alt    |    ja      |
+| 56 | `finder.default_view_style`       | Darstellung neuer Fenster                                                              | `FXPreferredViewStyle`           | ✔︎           | alt    |     ja     |
+| 57 | `finder.icon_view`                | Symbolansicht (Größe, Raster, Text, Info, Anordnung)                                   | `*ViewSettings:IconViewSettings` | ✔︎           | alt    |     ja     |
+| 58 | `finder.list_view`                | Listenansicht (Symbolgröße, Textgröße, Ordnergrößen berechnen, relative Datumsangaben) | `*ViewSettings:ListViewSettings` | ✅            | neu    |     ja     |
+| 59 | `finder.show_all_extensions`      | Alle Dateiendungen anzeigen                                                            | `-g AppleShowAllExtensions`      | ✅            | alt    |     ja     |
+| 60 | `finder.warn_on_extension_change` | Warnung beim Ändern der Dateiendung                                                    | `FXEnableExtensionChangeWarning` | ✅            | alt    |     ja     |
+| 61 | `finder.warn_on_empty_trash`      | Warnung vor dem Leeren des Papierkorbs                                                 | `WarnOnEmptyTrash`               | ✅            | alt    |     ja     |
+| 62 | `finder.remove_old_trash_items`   | Objekte nach 30 Tagen aus dem Papierkorb löschen                                       | `FXRemoveOldTrashItems`          | ✅            | neu    |     ja     |
+| 63 | `finder.folders_first`            | Ordner oben (in Fenstern / auf dem Schreibtisch)                                       | `_FXSortFoldersFirst(OnDesktop)` | ✅            | alt    |     ja     |
+| 64 | `finder.show_posix_path_in_title` | Vollen Pfad in der Titelleiste                                                         | `_FXShowPosixPathInTitle`        | ✅            | alt    |     ja     |
+| 65 | `finder.search_scope`             | Suchbereich (aktueller Ordner / Mac / vorheriger)                                      | `FXDefaultSearchScope`           | ✅            | alt    |     ja     |
+| 66 | `finder.new_window_target`        | Ziel neuer Fenster (Home, Schreibtisch, Ordner …)                                      | `NewWindowTarget(Path)`          | ✅            | alt    |     ja     |
+| 67 | `finder.open_folders_in_tabs`     | Ordner in Tabs statt neuen Fenstern öffnen                                             | `FinderSpawnTab`                 | ✅            | neu    |     ja     |
+| 68 | `finder.desktop_shows_*`          | Auf dem Schreibtisch: interne/externe Laufwerke, Server, Wechselmedien                 | `Show…OnDesktop`                 | ✅            | alt    |     ja     |
+| 69 | `finder.show_recent_tags`         | Zuletzt benutzte Tags in der Seitenleiste                                              | `ShowRecentTags`                 | ✅            | neu    |     ja     |
+| 70 | `finder.show_preview_pane`        | Vorschau-Spalte                                                                        | `ShowPreviewPane`                | ✅            | neu    |     ja     |
+| 71 | `finder.info_panes_expanded`      | Ausgeklappte Bereiche im Informationsfenster                                           | `FXInfoPanesExpanded`            | ✅            | alt    |     ja     |
+| 72 | `finder.show_library_folder`      | ~/Library sichtbar                                                                     | `chflags nohidden ~/Library`     | ✅            | alt    |     ja     |
+| 73 | `finder.show_volumes_folder`      | /Volumes sichtbar                                                                      | `chflags nohidden /Volumes`      | ❓            | alt    |     ja     |
+| 74 | `finder.quit_menu_item`           | Menüpunkt „Finder beenden“                                                             | `QuitMenuItem`                   | ❓            | alt    |     ja     |
+| 75 | `finder.animations`               | Animationen (z. B. Informationsfenster)                                                | `DisableAllAnimations`           | ❓            | alt    |     ja     |
+| 76 | `finder.quicklook_text_selection` | Text in QuickLook markieren                                                            | `QLEnableTextSelection`          | ❌            | alt    |          |
 
 #### Tastatur (`keyboard`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 77 | `keyboard.key_repeat_rate` | Wiederholrate | `-g KeyRepeat` | ✔︎ | alt | |
-| 78 | `keyboard.initial_key_repeat_delay` | Ansprechverzögerung | `-g InitialKeyRepeat` | ✔︎ | alt | |
-| 79 | `keyboard.press_and_hold` | Akzentmenü beim Halten einer Taste | `-g ApplePressAndHoldEnabled` | ✔︎ | alt | |
-| 80 | `keyboard.navigation` | Tastaturnavigation zwischen allen Bedienelementen | `-g AppleKeyboardUIMode` | ✅ | alt | |
-| 81 | `keyboard.fn_key_action` | Aktion der fn/🌐-Taste | `com.apple.HIToolbox AppleFnUsageType` | ✅ | neu | |
-| 82 | `keyboard.standard_function_keys` | F1, F2 … als Standard-Funktionstasten | `-g com.apple.keyboard.fnState` | ✅ | neu | |
+| #  | Setting (Name in der Role)          | Beschreibung                                      | Technik                                | Einschätzung | Quelle | In Role? |
+|----|-------------------------------------|---------------------------------------------------|----------------------------------------|--------------|--------|----------|
+| 77 | `keyboard.key_repeat_rate`          | Wiederholrate                                     | `-g KeyRepeat`                         | ✔︎           | alt    |      ja    |
+| 78 | `keyboard.initial_key_repeat_delay` | Ansprechverzögerung                               | `-g InitialKeyRepeat`                  | ✔︎           | alt    |      ja    |
+| 79 | `keyboard.press_and_hold`           | Akzentmenü beim Halten einer Taste                | `-g ApplePressAndHoldEnabled`          | ✔︎           | alt    |      ja    |
+| 80 | `keyboard.navigation`               | Tastaturnavigation zwischen allen Bedienelementen | `-g AppleKeyboardUIMode`               | ✅            | alt    |     ja     |
+| 81 | `keyboard.fn_key_action`            | Aktion der fn/🌐-Taste                            | `com.apple.HIToolbox AppleFnUsageType` | ✅            | neu    |     ja     |
+| 82 | `keyboard.standard_function_keys`   | F1, F2 … als Standard-Funktionstasten             | `-g com.apple.keyboard.fnState`        | ✅            | neu    |     ja     |
 
 #### Texteingabe (`text`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 83 | `text.auto_correct` | Automatische Korrektur | `-g NSAutomaticSpellingCorrectionEnabled` (+ `WebAutomatic…`) | ✅ | alt | |
-| 84 | `text.smart_quotes` | Intelligente Anführungszeichen | `-g NSAutomaticQuoteSubstitutionEnabled` | ✅ | alt | |
-| 85 | `text.smart_dashes` | Intelligente Gedankenstriche | `-g NSAutomaticDashSubstitutionEnabled` | ✅ | alt | |
-| 86 | `text.auto_capitalize` | Automatische Großschreibung | `-g NSAutomaticCapitalizationEnabled` | ✅ | alt | |
-| 87 | `text.double_space_period` | Punkt durch doppeltes Leerzeichen | `-g NSAutomaticPeriodSubstitutionEnabled` | ✅ | alt | |
-| 88 | `text.inline_predictions` | Vorschläge direkt im Text | `-g NSAutomaticInlinePredictionEnabled` | ✅ | neu | |
-| 89 | `text.continuous_spell_checking` | Rechtschreibprüfung während der Eingabe | `-g NSAllowContinuousSpellChecking` | ❓ | alt | |
+| #  | Setting (Name in der Role)       | Beschreibung                            | Technik                                                       | Einschätzung | Quelle | In Role? |
+|----|----------------------------------|-----------------------------------------|---------------------------------------------------------------|--------------|--------|----------|
+| 83 | `text.auto_correct`              | Automatische Korrektur                  | `-g NSAutomaticSpellingCorrectionEnabled` (+ `WebAutomatic…`) | ✅            | alt    |     ja     |
+| 84 | `text.smart_quotes`              | Intelligente Anführungszeichen          | `-g NSAutomaticQuoteSubstitutionEnabled`                      | ✅            | alt    |     ja     |
+| 85 | `text.smart_dashes`              | Intelligente Gedankenstriche            | `-g NSAutomaticDashSubstitutionEnabled`                       | ✅            | alt    |     ja     |
+| 86 | `text.auto_capitalize`           | Automatische Großschreibung             | `-g NSAutomaticCapitalizationEnabled`                         | ✅            | alt    |     ja     |
+| 87 | `text.double_space_period`       | Punkt durch doppeltes Leerzeichen       | `-g NSAutomaticPeriodSubstitutionEnabled`                     | ✅            | alt    |     ja     |
+| 88 | `text.inline_predictions`        | Vorschläge direkt im Text               | `-g NSAutomaticInlinePredictionEnabled`                       | ✅            | neu    |      ja    |
+| 89 | `text.continuous_spell_checking` | Rechtschreibprüfung während der Eingabe | `-g NSAllowContinuousSpellChecking`                           | ❓            | alt    |     ja     |
 
 #### Trackpad und Maus (`trackpad`, `mouse`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 90 | `trackpad.tap_to_click` | Tippen zum Klicken | `com.apple.AppleMultitouchTrackpad Clicking` + currentHost `-g com.apple.mouse.tapBehavior` | ✅ | neu | |
-| 91 | `trackpad.three_finger_drag` | Mit drei Fingern ziehen | `com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag` | ✅ | neu | |
-| 92 | `trackpad.secondary_click` | Sekundärklick (zwei Finger / Ecke) | `com.apple.AppleMultitouchTrackpad TrackpadRightClick/TrackpadCornerSecondaryClick` | ✅ | neu | |
-| 93 | `trackpad.tracking_speed` | Zeigergeschwindigkeit | `-g com.apple.trackpad.scaling` | ✅ | neu | |
-| 94 | `trackpad.force_click` | Kräftig klicken für Nachschlagen | `-g com.apple.trackpad.forceClick` | ❓ | neu | |
-| 95 | `mouse.tracking_speed` | Zeigergeschwindigkeit Maus | `-g com.apple.mouse.scaling` | ✅ | neu | |
-| 96 | `input.natural_scrolling` | Natürliche Scrollrichtung (Maus und Trackpad) | `-g com.apple.swipescrolldirection` | ✅ | neu | |
+| #  | Setting (Name in der Role)   | Beschreibung                                  | Technik                                                                                     | Einschätzung | Quelle | In Role? |
+|----|------------------------------|-----------------------------------------------|---------------------------------------------------------------------------------------------|--------------|--------|----------|
+| 90 | `trackpad.tap_to_click`      | Tippen zum Klicken                            | `com.apple.AppleMultitouchTrackpad Clicking` + currentHost `-g com.apple.mouse.tapBehavior` | ✅            | neu    |     ja     |
+| 91 | `trackpad.three_finger_drag` | Mit drei Fingern ziehen                       | `com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag`                                 | ✅            | neu    |     ja     |
+| 92 | `trackpad.secondary_click`   | Sekundärklick (zwei Finger / Ecke)            | `com.apple.AppleMultitouchTrackpad TrackpadRightClick/TrackpadCornerSecondaryClick`         | ✅            | neu    |     ja     |
+| 93 | `trackpad.tracking_speed`    | Zeigergeschwindigkeit                         | `-g com.apple.trackpad.scaling`                                                             | ✅            | neu    |     ja     |
+| 94 | `trackpad.force_click`       | Kräftig klicken für Nachschlagen              | `-g com.apple.trackpad.forceClick`                                                          | ❓            | neu    |     ja     |
+| 95 | `mouse.tracking_speed`       | Zeigergeschwindigkeit Maus                    | `-g com.apple.mouse.scaling`                                                                | ✅            | neu    |     ja     |
+| 96 | `input.natural_scrolling`    | Natürliche Scrollrichtung (Maus und Trackpad) | `-g com.apple.swipescrolldirection`                                                         | ✅            | neu    |     ja     |
 
 #### Bildschirmfotos (`screenshots`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 97 | `screenshots.location` | Speicherort | `com.apple.screencapture location` | ✅ | neu | |
-| 98 | `screenshots.format` | Format (png/jpg/pdf/heic) | `com.apple.screencapture type` | ✅ | neu | |
-| 99 | `screenshots.window_shadow` | Schatten bei Fensterfotos | `com.apple.screencapture disable-shadow` | ✅ | neu | |
-| 100 | `screenshots.show_thumbnail` | Schwebende Miniatur | `com.apple.screencapture show-thumbnail` | ✅ | neu | |
-| 101 | `screenshots.include_date` | Datum im Dateinamen | `com.apple.screencapture include-date` | ✅ | neu | |
+| #   | Setting (Name in der Role)   | Beschreibung              | Technik                                  | Einschätzung | Quelle | In Role? |
+|-----|------------------------------|---------------------------|------------------------------------------|--------------|--------|----------|
+| 97  | `screenshots.location`       | Speicherort               | `com.apple.screencapture location`       | ✅            | neu    |    ja      |
+| 98  | `screenshots.format`         | Format (png/jpg/pdf/heic) | `com.apple.screencapture type`           | ✅            | neu    |    ja      |
+| 99  | `screenshots.window_shadow`  | Schatten bei Fensterfotos | `com.apple.screencapture disable-shadow` | ✅            | neu    |    ja      |
+| 100 | `screenshots.show_thumbnail` | Schwebende Miniatur       | `com.apple.screencapture show-thumbnail` | ✅            | neu    |     ja     |
+| 101 | `screenshots.include_date`   | Datum im Dateinamen       | `com.apple.screencapture include-date`   | ✅            | neu    |     ja     |
 
 #### Bildschirmschoner und Sperre (`screensaver`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 102 | `screensaver.idle_time` | Startet nach x Sekunden | `com.apple.screensaver idleTime` (currentHost) | ✔︎ | alt | |
-| 103 | `screensaver.module` | Bildschirmschoner (inkl. Drittanbieter wie Fliqlo) | `moduleDict` (currentHost) bzw. neues Wallpaper-System | ❓ | alt | |
-| 104 | `screensaver.require_password (+ delay)` | Passwort nach Ruhezustand/Bildschirmschoner | früher `askForPassword`, heute `sysadminctl -screenLock` (braucht Passwort) | ❌ | alt | |
+| #   | Setting (Name in der Role)               | Beschreibung                                       | Technik                                                                     | Einschätzung | Quelle | In Role? |
+|-----|------------------------------------------|----------------------------------------------------|-----------------------------------------------------------------------------|--------------|--------|----------|
+| 102 | `screensaver.idle_time`                  | Startet nach x Sekunden                            | `com.apple.screensaver idleTime` (currentHost)                              | ✔︎           | alt    |     ja     |
+| 103 | `screensaver.module`                     | Bildschirmschoner (inkl. Drittanbieter wie Fliqlo) | `moduleDict` (currentHost) bzw. neues Wallpaper-System                      | ❓            | alt    |   ja       |
+| 104 | `screensaver.require_password (+ delay)` | Passwort nach Ruhezustand/Bildschirmschoner        | früher `askForPassword`, heute `sysadminctl -screenLock` (braucht Passwort) | ❌            | alt    |          |
 
 #### Menüleiste (`menubar`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 105 | `menubar.autohide` | Menüleiste automatisch ausblenden | `-g _HIHideMenuBar` | ✅ | neu | |
-| 106 | `menubar.clock` | Uhr: Datum, Wochentag, Sekunden, 24h, analog | `com.apple.menuextra.clock *` | ✅ | neu | |
-| 107 | `menubar.battery_percentage` | Batterie in Prozent | `com.apple.controlcenter` (currentHost) | ❓ | neu | |
-| 108 | `menubar.items` | Symbole (WLAN, Bluetooth, Ton, …) ein/aus | `com.apple.controlcenter NSStatusItem Visible *` | ❓ | neu | |
+| #   | Setting (Name in der Role)   | Beschreibung                                 | Technik                                          | Einschätzung | Quelle | In Role? |
+|-----|------------------------------|----------------------------------------------|--------------------------------------------------|--------------|--------|----------|
+| 105 | `menubar.autohide`           | Menüleiste automatisch ausblenden            | `-g _HIHideMenuBar`                              | ✅            | neu    |      ja    |
+| 106 | `menubar.clock`              | Uhr: Datum, Wochentag, Sekunden, 24h, analog | `com.apple.menuextra.clock *`                    | ✅            | neu    |     ja     |
+| 107 | `menubar.battery_percentage` | Batterie in Prozent                          | `com.apple.controlcenter` (currentHost)          | ❓            | neu    |     ja     |
+| 108 | `menubar.items`              | Symbole (WLAN, Bluetooth, Ton, …) ein/aus    | `com.apple.controlcenter NSStatusItem Visible *` | ❓            | neu    |     ja     |
 
 #### Ton (`sound`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 109 | `sound.startup_chime` | Startton | `nvram StartupMute` | ✅ | alt (nur Vars) | |
-| 110 | `sound.ui_sounds` | Toneffekte der Oberfläche | `-g com.apple.sound.uiaudio.enabled` | ✅ | neu | |
-| 111 | `sound.volume_feedback` | Ton beim Ändern der Lautstärke | `-g com.apple.sound.beep.feedback` | ✅ | neu | |
+| #   | Setting (Name in der Role) | Beschreibung                   | Technik                              | Einschätzung | Quelle         | In Role? |
+|-----|----------------------------|--------------------------------|--------------------------------------|--------------|----------------|----------|
+| 109 | `sound.startup_chime`      | Startton                       | `nvram StartupMute`                  | ✅            | alt (nur Vars) |     ja     |
+| 110 | `sound.ui_sounds`          | Toneffekte der Oberfläche      | `-g com.apple.sound.uiaudio.enabled` | ✅            | neu            |      ja    |
+| 111 | `sound.volume_feedback`    | Ton beim Ändern der Lautstärke | `-g com.apple.sound.beep.feedback`   | ✅            | neu            |     ja     |
 
 #### Energie (`power`, pmset)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 112 | `power.display_sleep` | Monitor-Ruhezustand nach x Minuten | `pmset displaysleep` | ✅ | neu | |
-| 113 | `power.system_sleep` | Ruhezustand nach x Minuten | `pmset sleep` | ✅ | neu | |
-| 114 | `power.wake_on_network` | Ruhezustand bei Netzwerkzugriff beenden | `pmset womp` | ✅ | neu | |
-| 115 | `power.power_nap` | Power Nap | `pmset powernap` | ✅ | neu | |
-| 116 | `power.low_power_mode` | Stromsparmodus | `pmset lowpowermode` | ✅ | neu | |
-| 117 | `power.hibernate_mode` | Hibernate-Modus | `pmset hibernatemode` | ❓ | alt | |
-| 118 | `power.sudden_motion_sensor` | Sturzsensor | `pmset sms` | ❌ | alt | |
+| #   | Setting (Name in der Role)   | Beschreibung                            | Technik               | Einschätzung | Quelle | In Role? |
+|-----|------------------------------|-----------------------------------------|-----------------------|--------------|--------|----------|
+| 112 | `power.display_sleep`        | Monitor-Ruhezustand nach x Minuten      | `pmset displaysleep`  | ✅            | neu    |     ja     |
+| 113 | `power.system_sleep`         | Ruhezustand nach x Minuten              | `pmset sleep`         | ✅            | neu    |     ja     |
+| 114 | `power.wake_on_network`      | Ruhezustand bei Netzwerkzugriff beenden | `pmset womp`          | ✅            | neu    |     ja     |
+| 115 | `power.power_nap`            | Power Nap                               | `pmset powernap`      | ✅            | neu    |     ja     |
+| 116 | `power.low_power_mode`       | Stromsparmodus                          | `pmset lowpowermode`  | ✅            | neu    |     ja     |
+| 117 | `power.hibernate_mode`       | Hibernate-Modus                         | `pmset hibernatemode` | ❓            | alt    |     ja     |
+| 118 | `power.sudden_motion_sensor` | Sturzsensor                             | `pmset sms`           | ❌            | alt    |          |
 
 #### System (`system`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 119 | `system.hostname` | Rechnername | `scutil` | ✔︎ | alt | |
-| 120 | `system.timezone` | Zeitzone | `systemsetup -settimezone` | ❓ | neu | |
-| 121 | `system.remote_login` | SSH (Entfernte Anmeldung) | `systemsetup -setremotelogin` / `launchctl` | ❓ | alt | |
-| 122 | `system.dsstore_on_network` | Keine .DS_Store auf Netzlaufwerken | `com.apple.desktopservices DSDontWriteNetworkStores` | ✅ | alt | |
-| 123 | `system.dsstore_on_usb` | Keine .DS_Store auf USB-Laufwerken | `com.apple.desktopservices DSDontWriteUSBStores` | ✅ | alt | |
-| 124 | `system.crash_reporter_dialog` | Absturzdialog | `com.apple.CrashReporter DialogType` | ❓ | alt | |
-| 125 | `system.photos_open_on_device` | Fotos öffnet beim Anschließen von Geräten | `com.apple.ImageCapture disableHotPlug` (currentHost) | ✅ | neu | |
-| 126 | `system.time_machine_offer_new_disks` | Time Machine bietet neue Laufwerke an | `com.apple.TimeMachine DoNotOfferNewDisksForBackup` | ✅ | neu | |
-| 127 | `system.software_update` | Automatisch suchen / laden / installieren (macOS, Sicherheit, Apps) | `/Library/Preferences/com.apple.SoftwareUpdate` (anyUser), `com.apple.commerce AutoUpdate` | ✅ | neu | |
-| 128 | `system.disk_image_verification` | Prüfung von Disk-Images | `com.apple.frameworks.diskimages skip-verify*` | ❌ | alt | |
-| 129 | `system.spotlight_external_volumes` | Spotlight indexiert externe Laufwerke | `/Library/Preferences/com.apple.SpotlightServer` | ❌ | alt | |
-| 130 | `system.gatekeeper` | Gatekeeper | `spctl` | ❌ | alt | |
-| 131 | `system.quarantine` | Quarantäne-Warnung für Downloads | `com.apple.LaunchServices LSQuarantine` | ❓ | alt | |
+| #   | Setting (Name in der Role)            | Beschreibung                                                        | Technik                                                                                    | Einschätzung | Quelle | In Role? |
+|-----|---------------------------------------|---------------------------------------------------------------------|--------------------------------------------------------------------------------------------|--------------|--------|----------|
+| 119 | `system.hostname`                     | Rechnername                                                         | `scutil`                                                                                   | ✔︎           | alt    |     ja     |
+| 120 | `system.timezone`                     | Zeitzone                                                            | `systemsetup -settimezone`                                                                 | ❓            | neu    |     ja     |
+| 121 | `system.remote_login`                 | SSH (Entfernte Anmeldung)                                           | `systemsetup -setremotelogin` / `launchctl`                                                | ❓            | alt    |    ja      |
+| 122 | `system.dsstore_on_network`           | Keine .DS_Store auf Netzlaufwerken                                  | `com.apple.desktopservices DSDontWriteNetworkStores`                                       | ✅            | alt    |    ja      |
+| 123 | `system.dsstore_on_usb`               | Keine .DS_Store auf USB-Laufwerken                                  | `com.apple.desktopservices DSDontWriteUSBStores`                                           | ✅            | alt    |     ja     |
+| 124 | `system.crash_reporter_dialog`        | Absturzdialog                                                       | `com.apple.CrashReporter DialogType`                                                       | ❓            | alt    |      ja    |
+| 125 | `system.photos_open_on_device`        | Fotos öffnet beim Anschließen von Geräten                           | `com.apple.ImageCapture disableHotPlug` (currentHost)                                      | ✅            | neu    |      ja    |
+| 126 | `system.time_machine_offer_new_disks` | Time Machine bietet neue Laufwerke an                               | `com.apple.TimeMachine DoNotOfferNewDisksForBackup`                                        | ✅            | neu    |     ja     |
+| 127 | `system.software_update`              | Automatisch suchen / laden / installieren (macOS, Sicherheit, Apps) | `/Library/Preferences/com.apple.SoftwareUpdate` (anyUser), `com.apple.commerce AutoUpdate` | ✅            | neu    |     ja     |
+| 128 | `system.disk_image_verification`      | Prüfung von Disk-Images                                             | `com.apple.frameworks.diskimages skip-verify*`                                             | ❌            | alt    |          |
+| 129 | `system.spotlight_external_volumes`   | Spotlight indexiert externe Laufwerke                               | `/Library/Preferences/com.apple.SpotlightServer`                                           | ❌            | alt    |          |
+| 130 | `system.gatekeeper`                   | Gatekeeper                                                          | `spctl`                                                                                    | ❌            | alt    |          |
+| 131 | `system.quarantine`                   | Quarantäne-Warnung für Downloads                                    | `com.apple.LaunchServices LSQuarantine`                                                    | ❓            | alt    |     ja     |
 
 #### Standard-Apps (`default_apps`)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 132 | `default_apps` | App pro Dateiendung/UTI/URL-Schema | `duti` (oder Alternative) | ✅ | alt | |
+| #   | Setting (Name in der Role) | Beschreibung                       | Technik                   | Einschätzung | Quelle | In Role? |
+|-----|----------------------------|------------------------------------|---------------------------|--------------|--------|----------|
+| 132 | `default_apps`             | App pro Dateiendung/UTI/URL-Schema | `duti` (oder Alternative) | ✅            | alt    |     ja     |
 
 #### Apps (`safari`, `mail`, `textedit`, `terminal`, …)
-| # | Setting (Name in der Role) | Beschreibung | Technik | Einschätzung | Quelle | In Role? |
-|---|---|---|---|---|---|---|
-| 133 | `safari.show_full_url` | Vollständige URL in der Adressleiste | `ShowFullURLInSmartSearchField` (Container) | ✅ | alt | |
-| 134 | `safari.open_safe_downloads` | „Sichere“ Dateien nach dem Laden öffnen | `AutoOpenSafeDownloads` | ✅ | alt | |
-| 135 | `safari.show_status_bar` | Statusleiste | `ShowOverlayStatusBar` | ✅ | alt | |
-| 136 | `safari.developer_features` | Funktionen für Webentwickler | `IncludeDevelopMenu` u. a. | ❓ | alt | |
-| 137 | `safari.autofill_passwords` | Passwörter automatisch ausfüllen | `AutoFillPasswords` | ❓ | alt | |
-| 138 | `safari.show_favorites_bar` | Favoritenleiste | `ShowFavoritesBar(-v2)` | ✅ | alt | |
-| 139 | `safari.find_word_starts_only` | Suche nur am Wortanfang | `FindOnPageMatchesWordStartsOnly` | ✅ | alt | |
-| 140 | `safari.thumbnail_cache` | Vorschaubilder-Cache | `DebugSnapshotsUpdatePolicy` | ❌ | alt | |
-| 141 | `mail.copy_addresses_with_name` | Adressen mit Namen kopieren | `com.apple.mail AddressesIncludeNameOnPasteboard` | ✅ | alt | |
-| 142 | `mail.threading` | Nach Konversationen ordnen | `com.apple.mail ThreadingDefault` | ❓ | alt | |
-| 143 | `textedit.plain_text` | Neue Dokumente als reiner Text | `com.apple.TextEdit RichText` | ✅ | alt | |
-| 144 | `textedit.encoding_utf8` | UTF-8 zum Öffnen und Sichern | `com.apple.TextEdit PlainTextEncoding(ForWrite)` | ✅ | neu | |
-| 145 | `terminal.secure_keyboard_entry` | Sichere Tastatureingabe | `com.apple.Terminal SecureKeyboardEntry` | ✅ | alt | |
-| 146 | `activity_monitor.show_all_processes` | Alle Prozesse anzeigen | `com.apple.ActivityMonitor ShowCategory` | ✅ | neu | |
-| 147 | `disk_utility.show_all_devices` | Alle Geräte anzeigen | `com.apple.DiskUtility SidebarShowAllDevices` | ✅ | neu | |
+| #   | Setting (Name in der Role)            | Beschreibung                            | Technik                                           | Einschätzung | Quelle | In Role? |
+|-----|---------------------------------------|-----------------------------------------|---------------------------------------------------|--------------|--------|----------|
+| 133 | `safari.show_full_url`                | Vollständige URL in der Adressleiste    | `ShowFullURLInSmartSearchField` (Container)       | ✅            | alt    |     ja     |
+| 134 | `safari.open_safe_downloads`          | „Sichere“ Dateien nach dem Laden öffnen | `AutoOpenSafeDownloads`                           | ✅            | alt    |     ja     |
+| 135 | `safari.show_status_bar`              | Statusleiste                            | `ShowOverlayStatusBar`                            | ✅            | alt    |     ja     |
+| 136 | `safari.developer_features`           | Funktionen für Webentwickler            | `IncludeDevelopMenu` u. a.                        | ❓            | alt    |     ja     |
+| 137 | `safari.autofill_passwords`           | Passwörter automatisch ausfüllen        | `AutoFillPasswords`                               | ❓            | alt    |     ja     |
+| 138 | `safari.show_favorites_bar`           | Favoritenleiste                         | `ShowFavoritesBar(-v2)`                           | ✅            | alt    |     ja     |
+| 139 | `safari.find_word_starts_only`        | Suche nur am Wortanfang                 | `FindOnPageMatchesWordStartsOnly`                 | ✅            | alt    |     ja     |
+| 140 | `safari.thumbnail_cache`              | Vorschaubilder-Cache                    | `DebugSnapshotsUpdatePolicy`                      | ❌            | alt    |          |
+| 141 | `mail.copy_addresses_with_name`       | Adressen mit Namen kopieren             | `com.apple.mail AddressesIncludeNameOnPasteboard` | ✅            | alt    |     ja     |
+| 142 | `mail.threading`                      | Nach Konversationen ordnen              | `com.apple.mail ThreadingDefault`                 | ❓            | alt    |     ja     |
+| 143 | `textedit.plain_text`                 | Neue Dokumente als reiner Text          | `com.apple.TextEdit RichText`                     | ✅            | alt    |     ja     |
+| 144 | `textedit.encoding_utf8`              | UTF-8 zum Öffnen und Sichern            | `com.apple.TextEdit PlainTextEncoding(ForWrite)`  | ✅            | neu    |    ja      |
+| 145 | `terminal.secure_keyboard_entry`      | Sichere Tastatureingabe                 | `com.apple.Terminal SecureKeyboardEntry`          | ✅            | alt    |    ja      |
+| 146 | `activity_monitor.show_all_processes` | Alle Prozesse anzeigen                  | `com.apple.ActivityMonitor ShowCategory`          | ✅            | neu    |    ja      |
+| 147 | `disk_utility.show_all_devices`       | Alle Geräte anzeigen                    | `com.apple.DiskUtility SidebarShowAllDevices`     | ✅            | neu    |     ja     |
 
 #### Ergänzungen (hier eintragen)
--
+- safari pfad beim hovern von links anzeigen
+- mail emails nach konversationen gruppieren
 
 #### Aufgaben
 - [ ] Spalte „In Role?“ ausfüllen (User)
