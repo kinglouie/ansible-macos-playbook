@@ -493,25 +493,18 @@ Beide Ergänzungen gibt es schon: `safari.show_status_bar` (Pfad beim Hovern) un
 - [x] `appearance.reduce_motion`: funktioniert nach Ab- und Anmelden. Mission Control blendet dann über, statt die Fenster zu animieren.
 - [x] Finder: alles wie erwartet.
 - [x] `dock.scroll_to_open`: funktioniert.
-- [ ] Menüleiste: Uhr mit Datum und Wochentag, ohne Sekunden (`menubar.clock`).
-- [ ] Bildschirmfotos (⌘⇧4, Leertaste, Fenster):
-  - ohne Schatten (`window_shadow`)
-  - ohne Vorschau-Miniatur (`show_thumbnail`)
-  - Dateiname mit Datum (`include_date`)
-  - Format PNG
-  - Speicherort: Der Beispielpfad `/Users/me/…` existiert in der VM nicht, deshalb im Lauf überschrieben mit `~/Desktop`
-- [ ] Sichern-Dialog in TextEdit öffnet erweitert (`windows.expand_save_panel`). Drucken-Dialog öffnet erweitert (`windows.expand_print_panel`).
-- [ ] Safari:
-  - Menü „Entwickler“ vorhanden (`safari.developer_features`). Safari hat den Key in einem Lauf einmal zurückgesetzt, danach blieb er.
-  - Statusleiste beim Hovern über Links.
-  - Volle URL.
-  - Favoritenleiste.
-- [ ] Mail: Adresse kopieren ergibt nur die Adresse, ohne Namen (`mail.copy_addresses_with_name: false`). Ansicht nach Konversationen.
-- [ ] TextEdit: neues Dokument ist reiner Text, UTF-8.
+- [x] Menüleiste: Uhr funktioniert in beiden Konfigurationen.
+- [x] Bildschirmfotos: Schatten, Miniatur, Datum und PNG funktionieren. Für den Speicherort braucht macOS 27 die Keys `location-screenshot` und `location-screenrecording`, `location` allein wirkt nicht mehr. Behoben.
+- [x] Sichern- und Drucken-Dialog öffnen erweitert.
+- [x] Safari:
+  - Statusleiste, volle URL und Favoritenleiste funktionieren.
+  - Entwicklermenü: Safari 27 braucht zusätzlich `WebKitPreferences.developerExtrasEnabled` und `MobileDeviceRemoteXPCEnabled`, sonst setzt es `IncludeDevelopMenu` zurück. Den Haken in den Einstellungen liest Safari aus `com.apple.Safari.SandboxBroker ShowDevelopMenu`. Behoben, ein- und ausschalten getestet.
+- [x] TextEdit: funktioniert. Ursache des ersten Fehlschlags: Der Container entsteht erst beim ersten Start der App, vorher landeten die Werte in `~/Library/Preferences`. Behoben: `macos_pref` erkennt Apps mit Sandbox an der Code-Signatur und schreibt auch ohne Container direkt in den Container-Pfad. macOS übernimmt den vorbereiteten Ordner beim ersten Start (getestet).
 - [ ] Bildschirmschoner: Startzeit 5 Minuten. Das Modul im Beispiel (Fliqlo) ist nicht installiert, also erst mit dem echten Wert in M6 prüfen.
 - [ ] Standard-Apps: eine `.md`-Datei öffnet in TextEdit.
 
 **B. Nur auf dem echten Mac prüfbar** (die VM hat dafür keine Hardware):
+- [ ] Mail (in der VM nicht testbar, kein Account): Ansicht nach Konversationen gruppiert (`mail.threading`). Adresse kopieren ergibt nur die Adresse ohne Namen (`mail.copy_addresses_with_name: false`).
 - [ ] Trackpad: Tippen zum Klicken, Ziehen mit drei Fingern, Sekundärklick, Tempo, Force Click
 - [ ] `menubar.battery_percentage`
 - [ ] `power.wake_on_network`, `power.low_power_mode`, `power.hibernate_mode` (in der VM nicht vorhanden)
@@ -574,3 +567,4 @@ Du entscheidest, was bleibt, und ergänzt neue Wünsche. Daraus entsteht `vars/m
 - 2026-12-04: Manuelle Prüfung: `dock.hidden_apps_translucent` (`showhidden`) wirkt auf macOS 27 nicht mehr, aus dem Katalog entfernt.
 - 2026-12-04: Neues Setting `appearance.liquid_glass` (`NSGlassTintAmount`). Der Reset von `reduceTransparency` um 11:44 kam vom Verschieben des Liquid-Glass-Reglers, nicht von der Role.
 - 2026-12-04: Manuelle Prüfung: `spaces.animation_duration` (`expose-animation-duration`) wirkt auf macOS 27 nicht mehr, entfernt. Dock, Finder, Spaces-Reihenfolge, Erscheinungsbild und Bewegung reduzieren bestätigt.
+- 2026-12-04: Manuelle Prüfung: Speicherort der Bildschirmfotos und Safari-Entwicklermenü auf macOS-27-Keys korrigiert. Settings von Apps mit Sandbox wirken jetzt auch vor deren erstem Start. Mail-Prüfung auf den Host verschoben.
