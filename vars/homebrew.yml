@@ -1,0 +1,53 @@
+---
+# Homebrew-Basisliste (Role geerlingguy.mac.homebrew) und App Store (Role geerlingguy.mac.mas).
+# Pakete, die konfiguriert werden müssen, installiert ihr eigenes Task-File (tasks/<tool>.yml).
+
+homebrew_use_brewfile: false
+# Upgrades nicht bei jedem Lauf, sonst ist das Playbook nie idempotent (später über das Wrapper-Skript, M8).
+homebrew_upgrade_all_packages: false
+
+homebrew_taps:
+  - ddev/ddev
+
+homebrew_installed_packages:
+  - ansible
+  - coreutils
+  - curl
+  - ddev/ddev/ddev
+  - gh
+  - git
+  - go
+  - grep
+  - htop
+  - make
+  - php
+  - ripgrep
+  - rsync
+  - tree
+
+homebrew_cask_apps:
+  - 1password
+  - 1password-cli
+  - blender
+  - claude-code
+  - eurkey-next
+  - figma
+  - font-fira-code-nerd-font
+  - font-fira-mono-nerd-font
+  - google-chrome
+  - microsoft-excel
+  - microsoft-teams
+  - microsoft-word
+  - onedrive
+  - orbstack
+  - slack
+  - transmit
+  - utm
+  - whatsapp
+  - windows-app
+
+# App Store: man muss im App Store angemeldet sein (geht nicht per Befehl).
+mas_upgrade_all_apps: false
+mas_installed_apps:
+  - { id: 1569813296, name: 1Password for Safari }
+  - { id: 6745342698, name: uBlock Origin Lite }

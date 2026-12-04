@@ -1,6 +1,0 @@
----
-
-- name: Copy settings of custom screensaver.
-  copy:
-    src: ../files/Fliqlo
-    dest: "~/Library/Application Support/"

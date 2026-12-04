@@ -1,0 +1,14 @@
+---
+# Homebrew selbst und die Basisliste (vars/homebrew.yml) über die Role geerlingguy.mac.homebrew.
+- name: Homebrew - installieren und Basisliste
+  ansible.builtin.import_role:
+    name: geerlingguy.mac.homebrew
+
+# .zprofile ist nicht in den Dotfiles: jeder Task trägt dort nur seinen eigenen Block ein.
+- name: Homebrew - PATH in .zprofile
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts.user_dir }}/.zprofile"
+    marker: "# {mark} ansible homebrew"
+    block: eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+    create: true
+    mode: "0644"

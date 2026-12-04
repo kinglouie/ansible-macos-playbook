@@ -1,0 +1,18 @@
+---
+# Homebrew versieht jede installierte App mit dem Quarantäne-Attribut, dann fragt macOS beim ersten Start
+# „… aus dem Internet geladen“. Homebrew 7 hat dafür keine Option mehr (--no-quarantine gibt es nicht mehr).
+# Nur Apps mit Quelle „Homebrew Cask“, andere Downloads behalten die Quarantäne.
+- name: Quarantäne - Apps von Homebrew finden
+  ansible.builtin.shell: |
+    for app in /Applications/*.app; do
+      xattr -p com.apple.quarantine "$app" 2>/dev/null | grep -q 'Homebrew' && echo "$app"
+    done
+    exit 0
+  register: __quarantined
+  changed_when: false
+  check_mode: false
+
+- name: Quarantäne - entfernen
+  ansible.builtin.command:
+    argv: [xattr, -dr, com.apple.quarantine, "{{ item }}"]
+  loop: "{{ __quarantined.stdout_lines }}"

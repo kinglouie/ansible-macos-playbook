@@ -3,3 +3,9 @@
 
 # Dotfiles mit yadm (https://yadm.io). Leer lassen, um den Schritt zu überspringen.
 dotfiles_repo_url: https://github.com/kinglouie/dotfiles.git
+
+# VS Code-Extensions (IDs wie im Marketplace, klein geschrieben).
+vscode_extensions:
+  - anthropic.claude-code
+  - dracula-theme.theme-dracula
+  - svelte.svelte-vscode

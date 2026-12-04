@@ -2,10 +2,8 @@
 
 - hosts: all
   vars_files:
-    # M7: packages_apps.yml und settings.yml (restliche Variablen) wieder einbinden
-    # - vars/packages_apps.yml
-    # - vars/settings.yml
     - vars/config.yml
+    - vars/homebrew.yml
     - vars/macos.yml
 
   # Homebrew liegt auf Apple Silicon unter /opt/homebrew, das ist per SSH nicht im PATH.
@@ -29,47 +27,48 @@
       when: __serial in macos_hostnames
       tags: [config, macos]
 
-  roles:
-    # M7: wieder aktivieren
-    # - role: geerlingguy.homebrew
-    #   tags: [packages, apps]
-    #
-    # - role: geerlingguy.mas
-    #   when: mas_installed_apps
-    #   tags: [apps]
-
-    - role: kinglouie.macos.settings
-      tags: [config, macos]
-
+  # Alles als Tasks in fester Reihenfolge: erst installieren, dann konfigurieren.
+  # (Roles unter roles: liefen immer vor allen Tasks, die Settings brauchen aber z. B. VS Code für die Standard-Apps.)
   tasks:
+    - name: Homebrew
+      ansible.builtin.import_tasks: tasks/homebrew.yml
+      tags: [packages, homebrew]
+
+    # Direkt nach Homebrew: die Konfigurationen liegen bereit, bevor die Apps zum ersten Mal starten.
     - name: Dotfiles
       ansible.builtin.import_tasks: tasks/dotfiles.yml
       tags: [config, dotfiles]
 
-  # M7: aufräumen und wieder aktivieren
-  #   - import_tasks: tasks/extra-packages.yml
-  #     tags: [packages, extra-packages]
-  #
-  #   - import_tasks: tasks/shell.yml
-  #     tags: [config, shell]
-  #
-  #   - import_tasks: tasks/screensaver.yml
-  #     tags: [config, screensaver]
-  #
-  #   - import_tasks: tasks/iterm2.yml
-  #     tags: [config, iterm2]
-  #
-  #   - import_tasks: tasks/kitty.yml
-  #     tags: [config, kitty]
-  #
-  #   - import_tasks: tasks/sublime-text.yml
-  #     tags: [config, sublime-text]
-  #
-  #   - import_tasks: tasks/services.yml
-  #     tags: [config, services]
-  #
-  #   - import_tasks: tasks/vim.yml
-  #     tags: [config, vim]
-  #
-  #   - import_tasks: tasks/macvim.yml
-  #     tags: [config, vim]
+    - name: App Store
+      ansible.builtin.import_role:
+        name: geerlingguy.mac.mas
+      when: mas_installed_apps | length > 0
+      tags: [packages, mas]
+
+    - name: zsh
+      ansible.builtin.import_tasks: tasks/zsh.yml
+      tags: [packages, zsh]
+
+    - name: Node
+      ansible.builtin.import_tasks: tasks/node.yml
+      tags: [packages, node]
+
+    - name: iTerm2
+      ansible.builtin.import_tasks: tasks/iterm2.yml
+      tags: [packages, iterm2]
+
+    - name: VS Code
+      ansible.builtin.import_tasks: tasks/vscode.yml
+      tags: [packages, vscode]
+
+    # Nach allen Installationen: Meldung „aus dem Internet geladen“ beim ersten Start der Apps vermeiden.
+    - name: Quarantäne
+      ansible.builtin.import_tasks: tasks/quarantine.yml
+      tags: [packages, quarantine]
+
+    - name: macOS-Einstellungen
+      ansible.builtin.import_role:
+        name: kinglouie.macos.settings
+      tags: [config, macos]
+
+  # M7 offen: Window-Manager (sketchybar, skhd-zig, yabai), neovim (kickstart), ddev (mkcert), EurKEY

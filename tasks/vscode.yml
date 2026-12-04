@@ -1,0 +1,18 @@
+---
+# VS Code: Einstellungen (settings.json, keybindings.json, snippets/) kommen aus den Dotfiles
+# (~/Library/Application Support/Code/User/), hier nur Installation und Extensions.
+- name: VS Code - installieren
+  community.general.homebrew_cask:
+    name: visual-studio-code
+    state: present
+
+- name: VS Code - installierte Extensions lesen
+  ansible.builtin.command: code --list-extensions
+  register: __vscode_extensions
+  changed_when: false
+  check_mode: false
+
+- name: VS Code - Extensions installieren
+  ansible.builtin.command:
+    argv: [code, --install-extension, "{{ item }}"]
+  loop: "{{ vscode_extensions | difference(__vscode_extensions.stdout_lines | map('lower')) }}"

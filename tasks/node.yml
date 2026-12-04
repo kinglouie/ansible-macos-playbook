@@ -1,0 +1,23 @@
+---
+# Node.js-Werkzeuge. nvm braucht noch Zeilen in der .zshrc (siehe `brew info nvm`).
+- name: Node - Werkzeuge installieren
+  community.general.homebrew:
+    name: [nvm, pnpm, yarn, bun]
+    state: present
+
+- name: Node - Ordner für nvm
+  ansible.builtin.file:
+    path: "{{ ansible_facts.user_dir }}/.nvm"
+    state: directory
+    mode: "0755"
+
+# nvm ist eine Shell-Funktion, deshalb über bash. Nur wenn nvm noch kein Node hat (creates), später keine
+# neueren Versionen. Die erste Version wird zur Standardversion.
+- name: Node - Node über nvm, falls noch keins installiert ist
+  ansible.builtin.shell: |
+    export NVM_DIR="$HOME/.nvm"
+    . /opt/homebrew/opt/nvm/nvm.sh
+    nvm install node
+  args:
+    executable: /bin/bash
+    creates: "{{ ansible_facts.user_dir }}/.nvm/versions/node"

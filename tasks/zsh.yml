@@ -1,0 +1,18 @@
+---
+# zsh von Homebrew als Login-Shell, Plugins über antidote (.zsh_plugins.txt aus den Dotfiles).
+- name: zsh - installieren
+  community.general.homebrew:
+    name: [zsh, antidote, fzf]
+    state: present
+
+- name: zsh - in /etc/shells eintragen
+  ansible.builtin.lineinfile:
+    path: /etc/shells
+    line: /opt/homebrew/bin/zsh
+  become: true
+
+- name: zsh - als Login-Shell setzen
+  ansible.builtin.user:
+    name: "{{ ansible_facts.user_id }}"
+    shell: /opt/homebrew/bin/zsh
+  become: true

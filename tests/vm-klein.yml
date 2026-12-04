@@ -1,0 +1,10 @@
+---
+# Kleine Paketauswahl für Testläufe in der VM, damit nicht alle Apps geladen werden:
+#   scripts/vm-reset.sh && ansible-playbook main.yml --diff -e @tests/vm-klein.yml
+# Die Tool-Tasks (zsh, Node, iTerm2, VS Code, Dotfiles) laufen vollständig.
+homebrew_taps: []
+homebrew_installed_packages: [tree]
+# windows-app: Cask mit .pkg-Installer (braucht sudo)
+homebrew_cask_apps: [font-fira-code-nerd-font, windows-app]
+# Die VM ist nicht im App Store angemeldet.
+mas_installed_apps: []

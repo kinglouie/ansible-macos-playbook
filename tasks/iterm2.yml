@@ -1,32 +1,20 @@
 ---
-- name: Enable iTerm2 automatic updates.
-  osx_defaults:
-    domain: com.googlecode.iterm2
-    key: SUEnableAutomaticChecks
-    type: bool
-    value: "{{ iterm2_enable_automatic_updates }}"
+# iTerm2: das Profil (Dracula, FiraCode Nerd Font Mono, Ligaturen) kommt als Dynamic Profile aus den Dotfiles
+# (~/Library/Application Support/iTerm2/DynamicProfiles/Dracula.json). Hier nur, was nicht per Datei geht.
+- name: iTerm2 - installieren
+  community.general.homebrew_cask:
+    name: iterm2
+    state: present
 
-- name: Set custom preferences folder.
-  osx_defaults:
+- name: iTerm2 - Einstellungen
+  kinglouie.macos.macos_pref:
     domain: com.googlecode.iterm2
-    key: PrefsCustomFolder
-    type: string
-    value: "{{ iterm2_preference_folder }}"
-  when: iterm2_preference_folder is defined
-
-- name: Enable custom preferences folder.
-  osx_defaults:
-    domain: com.googlecode.iterm2
-    key: LoadPrefsFromCustomFolder
-    type: bool
-    value: true
-  when: iterm2_preference_folder is defined
-
-# Disable Secure Keyboard Entry
-# See: https://security.stackexchange.com/a/47786/8918
-- name: Enable custom preferences folder.
-  osx_defaults:
-    domain: com.googlecode.iterm2
-    key: Secure Input
-    type: bool
-    value: false
+    state: merge
+    value:
+      # Guid des Dynamic Profile aus den Dotfiles als Standardprofil
+      Default Bookmark Guid: 7E1F6F57-3D3B-4C8E-9A51-6B0D2C7A4F10
+      # Thema: 5 = Minimal
+      TabStyleWithAutomaticOption: 5
+      SUEnableAutomaticChecks: true
+      # Sichere Tastatureingabe aus (https://security.stackexchange.com/a/47786/8918)
+      Secure Input: false
