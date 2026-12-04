@@ -146,13 +146,86 @@ Erkenntnisse aus den VM-Tests (macOS 27):
 - [x] `main.yml` verweist auf `kinglouie.macos.settings`
 - [x] Altes Repo `ansible-role-macos`: README-Hinweis + Beschreibung mit Link, archiviert
 - [ ] Version auf Tag pinnen, sobald es Releases gibt (z. B. `v1.0.0` nach M4/M5)
-- [ ] `ansible-lint` einrichten und ein Sanity-Skript bzw. CI (GitHub Actions, macOS-Runner?) → kann nach M4 kommen
+- [x] `ansible-lint` und Sanity-Skript (`tools/test.sh`)
+- [ ] CI (GitHub Actions mit macOS-Runner?), optional
 
-### M4 – Role-Redesign („nur gesetzte Keys“)
-- [ ] Neue Variablen-Struktur entwerfen
-- [ ] Tasks datengetrieben umbauen (Setting → Domain/Key/Typ), alles über `macos_pref`
-- [ ] `meta/argument_specs.yml` als Doku und Validierung, README mit allen verfügbaren Settings
-- [ ] Handler (Dock/Finder/SystemUIServer neu starten) nur bei echten Änderungen
+### M4 – Role-Redesign („nur gesetzte Keys“) ✅ (Technik; Katalog-Inhalt folgt in M5)
+
+#### Entwurf
+Entschieden: Katalog-Ansatz, Präfix `macos_`, **ein einheitlicher Settings-Baum**.
+
+Grundprinzip: Die Role hat **keine Defaults** für Settings. Es wird nur geschrieben, was der User angibt.
+
+**`macos_settings`: alle benannten Settings, unabhängig von der Technik dahinter**
+```yaml
+macos_settings:
+  system:
+    hostname: mh-mbp              # backend: scutil (become)
+  power:
+    hibernate_mode: 0             # backend: pmset (become)
+  dock:
+    autohide: true                # backend: pref → com.apple.dock / autohide, Neustart Dock
+    tile_size: 48
+    apps: [...]                   # backend: dock_apps
+  finder:
+    show_pathbar: true            # backend: pref
+    show_library_folder: true     # backend: chflags
+    icon_view: { icon_size: 64 }  # backend: pref, Merge in verschachtelte View-Settings
+  input:
+    key_repeat_rate: 2
+  default_apps:
+    md: com.microsoft.VSCode      # backend: duti
+```
+- Ein **Katalog** in der Role (`vars/catalog.yml`) beschreibt jeden Eintrag: Backend (`pref`, `scutil`, `pmset`, `chflags`, `duti`,
+  `dock_apps`, …), bei `pref` dazu Domain, Key-Pfad, Typ, Host/User und neu zu startende App, außerdem eine Beschreibung.
+- Für den User ist das Backend unsichtbar. `become` setzt die Role intern pro Backend. Ändert Apple die Technik hinter einer Einstellung,
+  wird nur der Katalog angepasst.
+- Unbekannte Namen brechen mit einer klaren Fehlermeldung ab (Tippfehler-Schutz).
+- Die Dokumentation (README-Tabelle) wird aus dem Katalog **generiert**.
+- Der Katalog ist das Ergebnis des Audits in M5: Er enthält nur Einstellungen, die unter macOS 27 nachweislich wirken.
+
+**`macos_preferences`: Hintertür für rohe Preferences**, die (noch) nicht im Katalog stehen, auf eigene Verantwortung:
+```yaml
+macos_preferences:
+  - domain: com.apple.dock
+    values: { show-recents: false }
+    restart: Dock
+  - domain: com.apple.screensaver
+    host: currentHost
+    values: { idleTime: 300 }
+```
+
+Technik:
+- `pref`-Einträge aus `macos_settings` werden mit `macos_preferences` zusammengeführt und **gebündelt ausgeführt: ein `macos_pref`-Aufruf pro Domain** (`state: merge` ohne `key`).
+- Alle anderen Backends sind eigene Task-Dateien, die nur laufen, wenn mindestens ein Eintrag des Backends gesetzt ist. Jede muss idempotent sein und den Check-Mode unterstützen.
+- Neustarts: Die Role sammelt die Apps aller geänderten Domains und startet sie am Ende **einmal** per `killall` neu.
+- `meta/argument_specs.yml` validiert die Grundstruktur, der Katalog validiert Namen und Typen.
+- ansible-lint: `var-naming[no-role-prefix]` wird für die Role abgeschaltet (Präfix `macos_` statt `settings_`).
+
+#### Umsetzung (Collection)
+- `plugins/filter/settings_plan.py`: übersetzt `macos_settings` und `macos_preferences` anhand des Katalogs in `macos_pref`-Aufrufe
+  (gebündelt pro Domain/Host/User) und Backend-Einträge. Prüft Namen, Typen, erlaubte Werte und doppelte Ziele und meldet alle Fehler gesammelt.
+  Wandelt Ansibles getaggte Typen (data tagging, ab 2.19) in reine Python-Typen um.
+- `roles/settings/vars/catalog.yml`: Katalog (Format im Dateikopf). Start mit 12 Einträgen, um jeden Mechanismus abzudecken
+  (einfach, `map`, Dict mit `fields` und mehreren `targets`, `NSGlobalDomain`, `currentHost`, Backend `scutil`).
+- `roles/settings/tasks/`: `main.yml` (Katalog laden, Plan, Backend-Prüfung), `preferences.yml` (Schreiben und gesammelter Neustart),
+  `backend_scutil.yml` (Hostname).
+- Check-Mode bei Befehls-Backends: Der Task läuft auch im Check-Mode, führt dort aber `/usr/bin/true` aus. So wird „changed“ korrekt
+  gemeldet, ohne etwas zu ändern (`command` meldet sonst nur „skipped“).
+- `roles/settings/README.md` mit generierter Settings-Tabelle (`tools/gen_settings_docs.py`, ein Unit-Test prüft, dass sie aktuell ist).
+- `tools/test.sh [--vm]`: Unit-Tests (47), Doku-Check, ansible-lint (Profil production), ansible-test sanity, optional beide Integrationssuiten gegen die VM.
+- Integrationstests der Role (`tests/integration/settings.sh`): Erstlauf, Gegenprüfung per `defaults`/`scutil`, Zweitlauf mit 0 changed,
+  Check-Mode mit anderen Werten (meldet changed, schreibt nichts), ungültiges Setting bricht vor Änderungen ab. Fremde Keys einer Domain bleiben unberührt.
+
+#### Aufgaben
+- [x] Entwurf abgestimmt (Katalog, Präfix `macos_`, ein Settings-Baum für alle Backends)
+- [x] Katalog-Format, Backend `pref` (gebündelt pro Domain) inkl. `macos_preferences`, gesammelter Neustart
+- [x] Backend `scutil` (Hostname)
+- [x] `meta/argument_specs.yml`, Doku-Generator für die README
+- [x] Tests: Unit-Tests für den Filter (inkl. Prüfung des echten Katalogs), Integrationstests der Role gegen die VM
+- [x] Alte Tasks, Defaults und Handler entfernt (Stand vor dem Umbau: Commit `751de88` in der Collection, Grundlage für M5)
+- [x] ansible-lint eingerichtet (`.ansible-lint`, Profil production, `var-naming[no-role-prefix]` ausgenommen)
+- [ ] Weitere Backends nach Bedarf aus M5: pmset, chflags, duti, dock_apps, …
 
 ### M5 – Settings-Audit für macOS 27
 - [ ] Jeden bestehenden Key in der VM prüfen: existiert er noch, hat er Wirkung?
@@ -189,3 +262,5 @@ Erkenntnisse aus den VM-Tests (macOS 27):
 - 2026-12-04: **M1 abgeschlossen.** Inventories, `ansible.cfg` und `scripts/vm-reset.sh` angelegt und getestet. Hinweis: Das brew-Ansible gibt beim Start eine `CryptographyDeprecationWarning` (DSA) aus. Das ist harmlos und kommt aus dem Homebrew-Paket.
 - 2026-12-04: **M2 abgeschlossen.** `macos_pref` mit ctypes neu geschrieben, Collection lokal angelegt (M3 teilweise). Alle Unit-, Integrations- und Sanity-Tests grün.
 - 2026-12-04: **M3 abgeschlossen.** Collection öffentlich auf GitHub, Role mit Historie als `kinglouie.macos.settings` übernommen, altes Role-Repo archiviert.
+- 2026-12-04: M4-Entwurf entschieden: Katalog-Ansatz, Präfix `macos_`, ein einheitlicher `macos_settings`-Baum für alle Backends, `macos_preferences` als Hintertür.
+- 2026-12-04: **M4 (Technik) abgeschlossen.** Filter `settings_plan`, Katalog mit 12 Start-Einträgen, Backend scutil, generierte Doku, `tools/test.sh`. Alle Tests grün (Unit, Lint, Sanity, VM-Integration).
