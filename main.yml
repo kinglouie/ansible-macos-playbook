@@ -65,6 +65,10 @@
       ansible.builtin.import_tasks: tasks/vscode.yml
       tags: [packages, vscode]
 
+    - name: Window-Manager
+      ansible.builtin.import_tasks: tasks/window-manager.yml
+      tags: [packages, window-manager]
+
     - name: ddev
       ansible.builtin.import_tasks: tasks/ddev.yml
       tags: [packages, ddev]
@@ -78,5 +82,3 @@
       ansible.builtin.import_role:
         name: kinglouie.macos.settings
       tags: [config, macos]
-
-  # M7 offen: Window-Manager (sketchybar, skhd-zig, yabai)

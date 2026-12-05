@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Setzt die Test-VM auf einen UTM-Snapshot zurück und wartet, bis SSH wieder erreichbar ist.
-# Nutzung: scripts/vm-reset.sh [snapshot]   (Standard: Base)
+# Nutzung: scripts/vm-reset.sh [snapshot]   (Standard: Base-SIP)
 set -euo pipefail
 
-VM_NAME="${VM_NAME:-macOS}"
-VM_HOST="${VM_HOST:-mh-vm.local}"
-VM_USER="${VM_USER:-mh}"
-SNAPSHOT="${1:-Base}"
+VM_NAME="${VM_NAME:-playbook testing}"
+VM_HOST="${VM_HOST:-playbook-testing.local}"
+VM_USER="${VM_USER:-user}"
+SNAPSHOT="${1:-Base-SIP}"
 TIMEOUT="${TIMEOUT:-120}"
 
 # Snapshot-Operationen erfordern eine gestoppte VM. Harter Stopp ist ok, der Zustand wird ohnehin verworfen.

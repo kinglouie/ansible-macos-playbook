@@ -2,7 +2,7 @@
 # Test-VM (UTM, macOS 27). Wird vor Testläufen mit scripts/vm-reset.sh zurückgesetzt.
 vm:
   hosts:
-    mh-vm:
-      ansible_host: mh-vm.local
-      ansible_user: mh
+    playbook-testing:
+      ansible_host: playbook-testing.local
+      ansible_user: user
       ansible_python_interpreter: /usr/bin/python3

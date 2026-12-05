@@ -1,0 +1,214 @@
+---
+# Window-Manager: yabai (eigener Fork, selbst gebaut), skhd-zig und sketchybar.
+# Die Konfigurationen (.yabairc, .skhdrc, .config/sketchybar) kommen aus den Dotfiles.
+# Die Scripting Addition von yabai braucht ein teilweise abgeschaltetes SIP: siehe docs/manuelle-schritte.md.
+
+- name: Window-Manager - Taps
+  community.general.homebrew_tap:
+    name:
+      - felixkratz/formulae
+      - jackielii/tap
+    trust: true
+    state: present
+
+- name: Window-Manager - sketchybar installieren
+  community.general.homebrew:
+    name: felixkratz/formulae/sketchybar
+    state: present
+
+- name: Window-Manager - skhd-zig und Schrift für sketchybar installieren
+  community.general.homebrew_cask:
+    name:
+      - jackielii/tap/skhd-zig
+      # sketchybarrc nutzt FiraCode Nerd Font (steht auch in der Basisliste, hier für --tags window-manager)
+      - font-fira-code-nerd-font
+    state: present
+
+# yabai: Quellcode holen, bei Änderungen neu bauen, signieren und nach /usr/local/bin kopieren.
+- name: yabai - Quellcode
+
+  ansible.builtin.git:
+    repo: "{{ yabai_repo_url }}"
+    dest: "{{ yabai_src_dir }}"
+    version: "{{ yabai_version }}"
+  register: __yabai_git
+
+- name: yabai - Gibt es schon einen Build?
+  ansible.builtin.stat:
+    path: "{{ yabai_src_dir }}/bin/yabai"
+  register: __yabai_build
+
+- name: yabai - bauen
+  ansible.builtin.command: make install
+  args:
+    chdir: "{{ yabai_src_dir }}"
+  changed_when: true
+  when: __yabai_git is changed or not __yabai_build.stat.exists
+
+# Signieren mit einem eigenen Zertifikat (yabai-cert): die Freigabe für Bedienungshilfen hängt dann am Zertifikat
+# und nicht am einzelnen Build, sie bleibt also bei neuen Builds erhalten.
+# Das Zertifikat liegt in einem eigenen Schlüsselbund ohne Passwort. Der Anmelde-Schlüsselbund ist über SSH gesperrt
+# und würde beim Signieren nachfragen. Ohne Passwort kann jedes Programm des Benutzers damit signieren, mehr nicht.
+- name: yabai - Zertifikat und Schlüsselbund anlegen
+  ansible.builtin.shell: |
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    cat > "$tmp/cert.cnf" <<'EOF'
+    [req]
+    distinguished_name = dn
+    prompt = no
+    x509_extensions = ext
+    [dn]
+    CN = {{ yabai_cert_name }}
+    [ext]
+    basicConstraints = critical,CA:false
+    keyUsage = critical,digitalSignature
+    extendedKeyUsage = critical,codeSigning
+    EOF
+    # /usr/bin/openssl (LibreSSL): dessen .p12 kann `security import` lesen, das von OpenSSL 3+ nicht ohne -legacy.
+    /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 36500 -config "$tmp/cert.cnf" \
+      -keyout "$tmp/key.pem" -out "$tmp/cert.pem"
+    /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" -passout pass:yabai -out "$tmp/cert.p12"
+    security create-keychain -p "" "$KEYCHAIN"
+    security set-keychain-settings "$KEYCHAIN"
+    security import "$tmp/cert.p12" -k "$KEYCHAIN" -P yabai -T /usr/bin/codesign
+    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$KEYCHAIN" >/dev/null
+  args:
+    executable: /bin/bash
+    creates: "{{ yabai_keychain }}"
+  environment:
+    KEYCHAIN: "{{ yabai_keychain }}"
+
+- name: yabai - Zertifikat lesen
+  ansible.builtin.command:
+    argv: [security, find-certificate, -c, "{{ yabai_cert_name }}", -Z, "{{ yabai_keychain }}"]
+  register: __yabai_cert
+  changed_when: false
+  check_mode: false
+
+- name: yabai - SHA-1 des Zertifikats
+  ansible.builtin.set_fact:
+    __yabai_cert_sha1: "{{ __yabai_cert.stdout | regex_search('SHA-1 hash: ([0-9A-F]+)', '\\1') | first }}"
+
+- name: yabai - Ist der Build mit dem Zertifikat signiert?
+  ansible.builtin.command:
+    argv: [codesign, --verify, "-R=certificate leaf = H\"{{ __yabai_cert_sha1 }}\"", "{{ yabai_src_dir }}/bin/yabai"]
+  register: __yabai_signed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: yabai - signieren
+  ansible.builtin.shell: |
+    set -eu
+    security unlock-keychain -p "" "$KEYCHAIN"
+    codesign --force --keychain "$KEYCHAIN" --sign "$CERT_SHA1" "$BIN"
+  args:
+    executable: /bin/bash
+  environment:
+    KEYCHAIN: "{{ yabai_keychain }}"
+    CERT_SHA1: "{{ __yabai_cert_sha1 }}"
+    BIN: "{{ yabai_src_dir }}/bin/yabai"
+  changed_when: true
+  when: __yabai_signed.rc != 0
+
+- name: yabai - Ordner /usr/local/bin
+  ansible.builtin.file:
+    path: /usr/local/bin
+    state: directory
+    owner: root
+    group: wheel
+    mode: "0755"
+  become: true
+
+- name: yabai - installieren
+  ansible.builtin.copy:
+    src: "{{ yabai_src_dir }}/bin/yabai"
+    dest: /usr/local/bin/yabai
+    remote_src: true
+    owner: root
+    group: wheel
+    mode: "0755"
+  become: true
+  register: __yabai_install
+
+# .yabairc lädt die Scripting Addition mit `sudo yabai --load-sa`. Die Regel gilt nur für genau diesen Build.
+- name: yabai - Prüfsumme
+  ansible.builtin.stat:
+    path: /usr/local/bin/yabai
+    checksum_algorithm: sha256
+  register: __yabai_bin
+
+- name: yabai - sudo ohne Passwort für --load-sa
+  ansible.builtin.copy:
+    dest: /private/etc/sudoers.d/yabai
+    content: "{{ ansible_facts.user_id }} ALL=(root) NOPASSWD: sha256:{{ __yabai_bin.stat.checksum }} /usr/local/bin/yabai --load-sa\n"
+    owner: root
+    group: wheel
+    mode: "0440"
+    validate: visudo -cf %s
+  become: true
+
+# yabai übernimmt den PATH beim Start in seinen LaunchAgent. .yabairc ruft yabai und sketchybar ohne Pfad auf.
+- name: yabai - Dienst starten
+  ansible.builtin.command: /usr/local/bin/yabai --start-service
+  environment: &yabai_env
+    PATH: "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:{{ ansible_facts.env.PATH }}"
+  args:
+    creates: "{{ ansible_facts.user_dir }}/Library/LaunchAgents/com.asmvik.yabai.plist"
+  register: __yabai_service
+
+- name: yabai - Dienst nach neuem Build neu starten
+  ansible.builtin.command: /usr/local/bin/yabai --restart-service
+  environment: *yabai_env
+  changed_when: true
+  when: __yabai_install is changed and __yabai_service is not changed
+
+# skhd-zig meldet seinen Dienst über SMAppService an (wie Anmeldeobjekte), nicht über eine Datei in LaunchAgents.
+- name: skhd - Läuft der Dienst?
+  ansible.builtin.command: launchctl print gui/{{ ansible_facts.user_uid }}/com.jackielii.skhd
+  register: __skhd_service
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: skhd - Dienst starten
+  ansible.builtin.command: skhd --start-service
+  changed_when: true
+  when: __skhd_service.rc != 0
+
+- name: sketchybar - Dienst starten
+  community.general.homebrew_services:
+    name: felixkratz/formulae/sketchybar
+    state: present
+
+# Boot-Argument für die Scripting Addition auf Apple Silicon. Geht nur, wenn SIP schon teilweise aus ist
+# (NVRAM-Schutz aus), und wirkt erst nach einem Neustart.
+- name: SIP - Status lesen
+  ansible.builtin.command: csrutil status
+  register: __sip
+  changed_when: false
+  check_mode: false
+
+- name: SIP - Boot-Argumente lesen
+  ansible.builtin.command: nvram boot-args
+  register: __boot_args
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: SIP - Boot-Argument für die Scripting Addition setzen
+  ansible.builtin.command: nvram boot-args=-arm64e_preview_abi
+  become: true
+  changed_when: true
+  when:
+    - "'NVRAM Protections: disabled' in __sip.stdout"
+    - "'-arm64e_preview_abi' not in __boot_args.stdout"
+
+- name: SIP - Hinweis, wenn SIP noch an ist
+  ansible.builtin.debug:
+    msg: >-
+      SIP ist an: yabai läuft, aber ohne Scripting Addition (Spaces wechseln, Fenster verschieben usw.).
+      Siehe docs/manuelle-schritte.md, danach das Playbook noch einmal laufen lassen.
+  when: "'NVRAM Protections: disabled' not in __sip.stdout"
