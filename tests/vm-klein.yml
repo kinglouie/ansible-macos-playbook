@@ -1,7 +1,11 @@
 ---
 # Kleine Paketauswahl für Testläufe in der VM, damit nicht alle Apps geladen werden:
 #   scripts/vm-reset.sh && ansible-playbook main.yml --diff -e @tests/vm-klein.yml
-# Die Tool-Tasks (zsh, Node, iTerm2, VS Code, Dotfiles) laufen vollständig.
+# Die Tool-Tasks (zsh, Node, iTerm2, VS Code, Dotfiles …) laufen vollständig.
+
+# sudo-Passwort der Test-VM. Als Extra-Variable übergeben, entfällt die Frage aus main.yml.
+ansible_become_password: password
+
 homebrew_taps: []
 homebrew_installed_packages: [tree]
 # windows-app: Cask mit .pkg-Installer (braucht sudo)

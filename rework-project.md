@@ -975,7 +975,7 @@ Aufbau (vereinbart):
 - [x] Casks mit sudo (`.pkg`-Installer) auf dem Host geprüft (zoom). `-K` reicht nicht (setzt `ansible_become_password` nicht, die Homebrew-Role braucht die Variable): `main.yml` fragt das Passwort jetzt per `vars_prompt` ab
 - [x] `vars/packages_apps.yml` und `tasks/vim.yml` gelöscht (neovim kommt neu mit kickstart.nvim)
 - [x] `vars/settings.yml` gelöscht (alles in `vars/macos.yml`, `vars/config.yml` und den Tasks)
-- [ ] README neu schreiben
+- [x] README neu schreiben
 
 ### M8 – Wrapper-Skript im `$PATH`
 - [ ] Installiert fehlende Abhängigkeiten (CLT, Homebrew, Ansible, Collections/Rollen)
