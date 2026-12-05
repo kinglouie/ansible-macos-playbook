@@ -972,7 +972,7 @@ Aufbau (vereinbart):
 - [x] EurKEY Next direkt aktivieren: Modul `kinglouie.macos.input_sources` (TIS-API, ohne Abmelden), Setting `keyboard.input_sources`
 - [x] neovim mit kickstart.nvim: Konfiguration in den Dotfiles (`~/.config/nvim`, per yadm gestaged, Review und Push durch User), Task `neovim` (neovim, fd, tree-sitter-cli, Plugins beim ersten Mal headless laden)
 - [x] VM ab `Base` mit ddev, EurKEY und neovim: 0 Fehler, zweiter Lauf 0 changed
-- [ ] Casks mit sudo (`.pkg`-Installer) mit `-K` prüfen
+- [x] Casks mit sudo (`.pkg`-Installer) auf dem Host geprüft (zoom). `-K` reicht nicht (setzt `ansible_become_password` nicht, die Homebrew-Role braucht die Variable): `main.yml` fragt das Passwort jetzt per `vars_prompt` ab
 - [x] `vars/packages_apps.yml` und `tasks/vim.yml` gelöscht (neovim kommt neu mit kickstart.nvim)
 - [x] `vars/settings.yml` gelöscht (alles in `vars/macos.yml`, `vars/config.yml` und den Tasks)
 - [ ] README neu schreiben

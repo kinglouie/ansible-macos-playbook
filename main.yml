@@ -6,6 +6,13 @@
     - vars/homebrew.yml
     - vars/macos.yml
 
+  # Statt -K: -K setzt ansible_become_password nicht, die Homebrew-Role reicht genau diese Variable aber an
+  # Casks mit .pkg-Installer weiter (sudo ohne Terminal). Mit -e ansible_become_password=… entfällt die Frage.
+  vars_prompt:
+    - name: ansible_become_password
+      prompt: sudo-Passwort
+      private: true
+
   # Homebrew liegt auf Apple Silicon unter /opt/homebrew, das ist per SSH nicht im PATH.
   # (default: beim Sammeln der Facts gibt es ansible_facts.env noch nicht)
   environment:

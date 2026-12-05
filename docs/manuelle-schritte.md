@@ -29,7 +29,8 @@ noch an, meldet das Playbook es und überspringt das Boot-Argument.
 
 ## Beim Lauf
 
-- `-K` angeben und das sudo-Passwort eingeben. Einige Settings sind systemweit (z. B. `system.software_update`)
+- Das Playbook fragt zu Beginn nach dem sudo-Passwort (nicht `-K` verwenden: damit bekommen Casks mit
+  `.pkg`-Installer das Passwort nicht). Einige Settings sind systemweit (z. B. `system.software_update`)
   und werden mit sudo geschrieben.
 - Arbeit in Safari, Mail, TextEdit, Aktivitätsanzeige und Festplattendienstprogramm vorher sichern. Die Role beendet
   diese Apps, wenn sich ihre Einstellungen ändern. Dock, Finder und Menüleiste starten neu.
