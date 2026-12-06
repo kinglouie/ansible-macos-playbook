@@ -44,6 +44,7 @@ Einige Settings wirken erst nach dem Abmelden:
 - `appearance.liquid_glass` (laufende Apps übernehmen es sonst erst beim Neustart)
 - `input.natural_scrolling`
 - `spaces.separate_per_display`
+- `keyboard.modifier_keys` (Control und Command an der Keychron getauscht)
 - Schriften aus Homebrew-Casks (z. B. FiraCode Nerd Font für iTerm2 und Neovim), wenn es `~/Library/Fonts` vor
   dem Lauf noch nicht gab. Bis dahin nimmt iTerm2 eine Ersatzschrift. sketchybar startet beim ersten Anmelden
   danach manchmal noch vor den Schriften und zeigt statt der Symbole Platzhalter: dann einmal
