@@ -15,6 +15,7 @@
       Default Bookmark Guid: 7E1F6F57-3D3B-4C8E-9A51-6B0D2C7A4F10
       # Thema: 5 = Minimal
       TabStyleWithAutomaticOption: 5
+      # iTerm2 aktualisiert sich selbst (brew upgrade lässt Casks mit auto_updates aus)
       SUEnableAutomaticChecks: true
       # Sichere Tastatureingabe aus (https://security.stackexchange.com/a/47786/8918)
       Secure Input: false

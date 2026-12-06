@@ -1,0 +1,22 @@
+---
+# Der Befehl dotmac (scripts/dotmac) in ~/.local/bin. Der Symlink zeigt ins Repo, Änderungen wirken also sofort.
+- name: dotmac - Ordner ~/.local/bin
+  ansible.builtin.file:
+    path: "{{ ansible_facts.user_dir }}/.local/bin"
+    state: directory
+    mode: "0755"
+
+- name: dotmac - Befehl verlinken
+  ansible.builtin.file:
+    src: "{{ playbook_dir }}/scripts/dotmac"
+    dest: "{{ ansible_facts.user_dir }}/.local/bin/dotmac"
+    state: link
+
+# Eigener Block in .zprofile, wie bei Homebrew (.zprofile ist nicht in den Dotfiles).
+- name: dotmac - ~/.local/bin im PATH
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts.user_dir }}/.zprofile"
+    marker: "# {mark} ansible dotmac"
+    block: export PATH="$HOME/.local/bin:$PATH"
+    create: true
+    mode: "0644"

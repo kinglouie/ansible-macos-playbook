@@ -1,6 +1,7 @@
 # Manuelle Schritte
 
 Was das Playbook nicht selbst erledigen kann, mit Grund. Reihenfolge wie bei der Einrichtung eines neuen Macs.
+`dotmac doctor` prüft, was davon noch offen ist (nach `dotmac run` automatisch).
 
 ## Vor dem ersten Lauf
 
@@ -29,8 +30,8 @@ noch an, meldet das Playbook es und überspringt das Boot-Argument.
 
 ## Beim Lauf
 
-- Das Playbook fragt zu Beginn nach dem sudo-Passwort (nicht `-K` verwenden: damit bekommen Casks mit
-  `.pkg`-Installer das Passwort nicht). Einige Settings sind systemweit (z. B. `system.software_update`)
+- `dotmac` (bzw. das Playbook) fragt zu Beginn nach dem sudo-Passwort (bei `ansible-playbook` nicht `-K`
+  verwenden: damit bekommen Casks mit `.pkg`-Installer das Passwort nicht). Einige Settings sind systemweit (z. B. `system.software_update`)
   und werden mit sudo geschrieben.
 - Arbeit in Safari, Mail, TextEdit, Aktivitätsanzeige und Festplattendienstprogramm vorher sichern. Die Role beendet
   diese Apps, wenn sich ihre Einstellungen ändern. Dock, Finder und Menüleiste starten neu.

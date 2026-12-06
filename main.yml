@@ -7,7 +7,8 @@
     - vars/macos.yml
 
   # Statt -K: -K setzt ansible_become_password nicht, die Homebrew-Role reicht genau diese Variable aber an
-  # Casks mit .pkg-Installer weiter (sudo ohne Terminal). Mit -e ansible_become_password=… entfällt die Frage.
+  # Casks mit .pkg-Installer weiter (sudo ohne Terminal). Mit -e ansible_become_password=… entfällt die Frage
+  # (dotmac übergibt das Passwort so, als Datei).
   vars_prompt:
     - name: ansible_become_password
       prompt: sudo-Passwort
@@ -41,6 +42,10 @@
       ansible.builtin.import_tasks: tasks/homebrew.yml
       tags: [packages, homebrew]
 
+    - name: dotmac
+      ansible.builtin.import_tasks: tasks/dotmac.yml
+      tags: [config, dotmac]
+
     # Direkt nach Homebrew: die Konfigurationen liegen bereit, bevor die Apps zum ersten Mal starten.
     - name: Dotfiles
       ansible.builtin.import_tasks: tasks/dotfiles.yml
@@ -50,10 +55,25 @@
       ansible.builtin.import_tasks: tasks/neovim.yml
       tags: [packages, neovim]
 
+    # Im Probelauf (--check) installiert die Role mas nicht wirklich, der nächste Task bräche dann ab.
+    - name: App Store - Ist mas installiert?
+      ansible.builtin.stat:
+        path: /opt/homebrew/bin/mas
+      register: __mas_bin
+      tags: [packages, mas]
+
     - name: App Store
       ansible.builtin.import_role:
         name: geerlingguy.mac.mas
-      when: mas_installed_apps | length > 0
+      when:
+        - mas_installed_apps | length > 0
+        - __mas_bin.stat.exists or not ansible_check_mode
+      tags: [packages, mas]
+
+    - name: App Store - Hinweis im Probelauf
+      ansible.builtin.debug:
+        msg: "mas ist noch nicht installiert: im Probelauf übersprungen, ein echter Lauf installiert mas und die Apps."
+      when: mas_installed_apps | length > 0 and not __mas_bin.stat.exists and ansible_check_mode
       tags: [packages, mas]
 
     - name: zsh

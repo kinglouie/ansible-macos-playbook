@@ -24,131 +24,166 @@
       - font-fira-code-nerd-font
     state: present
 
-# yabai: Quellcode holen, bei Änderungen neu bauen, signieren und nach /usr/local/bin kopieren.
-- name: yabai - Quellcode
-
+# yabai: Quellcode (nur klonen, wenn er fehlt), bei Änderungen neu bauen, signieren und nach /usr/local/bin kopieren.
+- name: yabai - Quellcode klonen
   ansible.builtin.git:
     repo: "{{ yabai_repo_url }}"
     dest: "{{ yabai_src_dir }}"
     version: "{{ yabai_version }}"
-  register: __yabai_git
+    # Ein vorhandener Klon ist ein Arbeitsverzeichnis: kein pull, kein checkout, lokale Änderungen bleiben.
+    update: false
 
-- name: yabai - Gibt es schon einen Build?
+- name: yabai - Gibt es den Quellcode? (im Probelauf noch nicht geklont)
   ansible.builtin.stat:
-    path: "{{ yabai_src_dir }}/bin/yabai"
-  register: __yabai_build
+    path: "{{ yabai_src_dir }}/makefile"
+  register: __yabai_src
 
-- name: yabai - bauen
-  ansible.builtin.command: make install
-  args:
-    chdir: "{{ yabai_src_dir }}"
-  changed_when: true
-  when: __yabai_git is changed or not __yabai_build.stat.exists
+- name: yabai - Hinweis im Probelauf
+  ansible.builtin.debug:
+    msg: "yabai ist noch nicht geklont: Bauen, Signieren und Installieren im Probelauf übersprungen."
+  when: not __yabai_src.stat.exists
 
-# Signieren mit einem eigenen Zertifikat (yabai-cert): die Freigabe für Bedienungshilfen hängt dann am Zertifikat
-# und nicht am einzelnen Build, sie bleibt also bei neuen Builds erhalten.
-# Das Zertifikat liegt in einem eigenen Schlüsselbund ohne Passwort. Der Anmelde-Schlüsselbund ist über SSH gesperrt
-# und würde beim Signieren nachfragen. Ohne Passwort kann jedes Programm des Benutzers damit signieren, mehr nicht.
-- name: yabai - Zertifikat und Schlüsselbund anlegen
-  ansible.builtin.shell: |
-    set -eu
-    tmp=$(mktemp -d)
-    trap 'rm -rf "$tmp"' EXIT
-    cat > "$tmp/cert.cnf" <<'EOF'
-    [req]
-    distinguished_name = dn
-    prompt = no
-    x509_extensions = ext
-    [dn]
-    CN = {{ yabai_cert_name }}
-    [ext]
-    basicConstraints = critical,CA:false
-    keyUsage = critical,digitalSignature
-    extendedKeyUsage = critical,codeSigning
-    EOF
-    # /usr/bin/openssl (LibreSSL): dessen .p12 kann `security import` lesen, das von OpenSSL 3+ nicht ohne -legacy.
-    /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 36500 -config "$tmp/cert.cnf" \
-      -keyout "$tmp/key.pem" -out "$tmp/cert.pem"
-    /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" -passout pass:yabai -out "$tmp/cert.p12"
-    security create-keychain -p "" "$KEYCHAIN"
-    security set-keychain-settings "$KEYCHAIN"
-    security import "$tmp/cert.p12" -k "$KEYCHAIN" -P yabai -T /usr/bin/codesign
-    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$KEYCHAIN" >/dev/null
-  args:
-    executable: /bin/bash
-    creates: "{{ yabai_keychain }}"
-  environment:
-    KEYCHAIN: "{{ yabai_keychain }}"
+- name: yabai - bauen, signieren, installieren
+  when: __yabai_src.stat.exists
+  block:
+    - name: yabai - Remote upstream (Original von koekeishiya, zum Abgleichen des Forks)
+      ansible.builtin.command:
+        argv: [git, -C, "{{ yabai_src_dir }}", remote, add, upstream, "{{ yabai_upstream_url }}"]
+      register: __yabai_upstream
+      changed_when: __yabai_upstream.rc == 0
+      # rc 3: upstream gibt es schon
+      failed_when: __yabai_upstream.rc not in [0, 3]
 
-- name: yabai - Zertifikat lesen
-  ansible.builtin.command:
-    argv: [security, find-certificate, -c, "{{ yabai_cert_name }}", -Z, "{{ yabai_keychain }}"]
-  register: __yabai_cert
-  changed_when: false
-  check_mode: false
+    # Neu bauen, wenn es keinen Build gibt oder eine Quelldatei neuer ist als der Build (eigene Änderungen, pull).
+    - name: yabai - Ist der Build aktuell?
+      ansible.builtin.shell: |
+        set -eu
+        cd "$SRC"
+        if [ ! -f bin/yabai ]; then echo missing; exit 0; fi
+        find makefile src -newer bin/yabai -type f | head -1
+      args:
+        executable: /bin/bash
+      environment:
+        SRC: "{{ yabai_src_dir }}"
+      register: __yabai_stale
+      changed_when: false
+      check_mode: false
 
-- name: yabai - SHA-1 des Zertifikats
-  ansible.builtin.set_fact:
-    __yabai_cert_sha1: "{{ __yabai_cert.stdout | regex_search('SHA-1 hash: ([0-9A-F]+)', '\\1') | first }}"
+    - name: yabai - bauen
+      ansible.builtin.command: make install
+      args:
+        chdir: "{{ yabai_src_dir }}"
+      changed_when: true
+      when: __yabai_stale.stdout | length > 0
 
-- name: yabai - Ist der Build mit dem Zertifikat signiert?
-  ansible.builtin.command:
-    argv: [codesign, --verify, "-R=certificate leaf = H\"{{ __yabai_cert_sha1 }}\"", "{{ yabai_src_dir }}/bin/yabai"]
-  register: __yabai_signed
-  changed_when: false
-  failed_when: false
-  check_mode: false
+    # Signieren mit einem eigenen Zertifikat (yabai-cert): die Freigabe für Bedienungshilfen hängt dann am Zertifikat
+    # und nicht am einzelnen Build, sie bleibt also bei neuen Builds erhalten.
+    # Das Zertifikat liegt in einem eigenen Schlüsselbund ohne Passwort. Der Anmelde-Schlüsselbund ist über SSH gesperrt
+    # und würde beim Signieren nachfragen. Ohne Passwort kann jedes Programm des Benutzers damit signieren, mehr nicht.
+    - name: yabai - Zertifikat und Schlüsselbund anlegen
+      ansible.builtin.shell: |
+        set -eu
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        cat > "$tmp/cert.cnf" <<'EOF'
+        [req]
+        distinguished_name = dn
+        prompt = no
+        x509_extensions = ext
+        [dn]
+        CN = {{ yabai_cert_name }}
+        [ext]
+        basicConstraints = critical,CA:false
+        keyUsage = critical,digitalSignature
+        extendedKeyUsage = critical,codeSigning
+        EOF
+        # /usr/bin/openssl (LibreSSL): dessen .p12 kann `security import` lesen, das von OpenSSL 3+ nicht ohne -legacy.
+        /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 36500 -config "$tmp/cert.cnf" \
+          -keyout "$tmp/key.pem" -out "$tmp/cert.pem"
+        /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" -passout pass:yabai -out "$tmp/cert.p12"
+        security create-keychain -p "" "$KEYCHAIN"
+        security set-keychain-settings "$KEYCHAIN"
+        security import "$tmp/cert.p12" -k "$KEYCHAIN" -P yabai -T /usr/bin/codesign
+        security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$KEYCHAIN" >/dev/null
+      args:
+        executable: /bin/bash
+        creates: "{{ yabai_keychain }}"
+      environment:
+        KEYCHAIN: "{{ yabai_keychain }}"
 
-- name: yabai - signieren
-  ansible.builtin.shell: |
-    set -eu
-    security unlock-keychain -p "" "$KEYCHAIN"
-    codesign --force --keychain "$KEYCHAIN" --sign "$CERT_SHA1" "$BIN"
-  args:
-    executable: /bin/bash
-  environment:
-    KEYCHAIN: "{{ yabai_keychain }}"
-    CERT_SHA1: "{{ __yabai_cert_sha1 }}"
-    BIN: "{{ yabai_src_dir }}/bin/yabai"
-  changed_when: true
-  when: __yabai_signed.rc != 0
+    - name: yabai - Zertifikat lesen
+      ansible.builtin.command:
+        argv: [security, find-certificate, -c, "{{ yabai_cert_name }}", -Z, "{{ yabai_keychain }}"]
+      register: __yabai_cert
+      changed_when: false
+      # Im Probelauf gibt es den Schlüsselbund beim ersten Mal noch nicht, dann entfällt das Signieren.
+      failed_when: __yabai_cert.rc != 0 and not ansible_check_mode
+      check_mode: false
 
-- name: yabai - Ordner /usr/local/bin
-  ansible.builtin.file:
-    path: /usr/local/bin
-    state: directory
-    owner: root
-    group: wheel
-    mode: "0755"
-  become: true
+    - name: yabai - SHA-1 des Zertifikats
+      ansible.builtin.set_fact:
+        __yabai_cert_sha1: "{{ __yabai_cert.stdout | regex_search('SHA-1 hash: ([0-9A-F]+)', '\\1') | first }}"
+      when: __yabai_cert.rc == 0
 
-- name: yabai - installieren
-  ansible.builtin.copy:
-    src: "{{ yabai_src_dir }}/bin/yabai"
-    dest: /usr/local/bin/yabai
-    remote_src: true
-    owner: root
-    group: wheel
-    mode: "0755"
-  become: true
-  register: __yabai_install
+    - name: yabai - Ist der Build mit dem Zertifikat signiert?
+      ansible.builtin.command:
+        argv: [codesign, --verify, "-R=certificate leaf = H\"{{ __yabai_cert_sha1 }}\"", "{{ yabai_src_dir }}/bin/yabai"]
+      register: __yabai_signed
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: __yabai_cert.rc == 0
 
-# .yabairc lädt die Scripting Addition mit `sudo yabai --load-sa`. Die Regel gilt nur für genau diesen Build.
-- name: yabai - Prüfsumme
-  ansible.builtin.stat:
-    path: /usr/local/bin/yabai
-    checksum_algorithm: sha256
-  register: __yabai_bin
+    - name: yabai - signieren
+      ansible.builtin.shell: |
+        set -eu
+        security unlock-keychain -p "" "$KEYCHAIN"
+        codesign --force --keychain "$KEYCHAIN" --sign "$CERT_SHA1" "$BIN"
+      args:
+        executable: /bin/bash
+      environment:
+        KEYCHAIN: "{{ yabai_keychain }}"
+        CERT_SHA1: "{{ __yabai_cert_sha1 }}"
+        BIN: "{{ yabai_src_dir }}/bin/yabai"
+      changed_when: true
+      when: __yabai_cert.rc == 0 and __yabai_signed.rc != 0
 
-- name: yabai - sudo ohne Passwort für --load-sa
-  ansible.builtin.copy:
-    dest: /private/etc/sudoers.d/yabai
-    content: "{{ ansible_facts.user_id }} ALL=(root) NOPASSWD: sha256:{{ __yabai_bin.stat.checksum }} /usr/local/bin/yabai --load-sa\n"
-    owner: root
-    group: wheel
-    mode: "0440"
-    validate: visudo -cf %s
-  become: true
+    - name: yabai - Ordner /usr/local/bin
+      ansible.builtin.file:
+        path: /usr/local/bin
+        state: directory
+        owner: root
+        group: wheel
+        mode: "0755"
+      become: true
+
+    - name: yabai - installieren
+      ansible.builtin.copy:
+        src: "{{ yabai_src_dir }}/bin/yabai"
+        dest: /usr/local/bin/yabai
+        remote_src: true
+        owner: root
+        group: wheel
+        mode: "0755"
+      become: true
+      register: __yabai_install
+
+    # .yabairc lädt die Scripting Addition mit `sudo yabai --load-sa`. Die Regel gilt nur für genau diesen Build.
+    - name: yabai - Prüfsumme
+      ansible.builtin.stat:
+        path: /usr/local/bin/yabai
+        checksum_algorithm: sha256
+      register: __yabai_bin
+
+    - name: yabai - sudo ohne Passwort für --load-sa
+      ansible.builtin.copy:
+        dest: /private/etc/sudoers.d/yabai
+        content: "{{ ansible_facts.user_id }} ALL=(root) NOPASSWD: sha256:{{ __yabai_bin.stat.checksum }} /usr/local/bin/yabai --load-sa\n"
+        owner: root
+        group: wheel
+        mode: "0440"
+        validate: visudo -cf %s
+      become: true
 
 # yabai übernimmt den PATH beim Start in seinen LaunchAgent. .yabairc ruft yabai und sketchybar ohne Pfad auf.
 - name: yabai - Dienst starten

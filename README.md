@@ -10,6 +10,7 @@ In dieser Reihenfolge (`main.yml`):
 | Schritt | Datei | Was |
 |---|---|---|
 | Homebrew | `tasks/homebrew.yml` | Homebrew, Basisliste an Formeln und Casks aus `vars/homebrew.yml` |
+| dotmac | `tasks/dotmac.yml` | Befehl `dotmac` in `~/.local/bin`, das im PATH |
 | Dotfiles | `tasks/dotfiles.yml` | [Dotfiles](https://github.com/kinglouie/dotfiles) mit [yadm](https://yadm.io), bevor die Apps zum ersten Mal starten |
 | Neovim | `tasks/neovim.yml` | Neovim mit [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim) (Konfiguration aus den Dotfiles), Plugins vorab laden |
 | App Store | Role `geerlingguy.mac.mas` | Apps aus dem App Store |
@@ -31,29 +32,47 @@ Vorher: SSH einschalten und, für yabai, SIP teilweise abschalten. Beides geht n
 [Manuelle Schritte](docs/manuelle-schritte.md#vor-dem-ersten-lauf).
 
 ```sh
-# Command Line Tools (git, Python für Ansible)
-xcode-select --install
+curl -fsSL https://raw.githubusercontent.com/kinglouie/ansible-macos-playbook/master/bootstrap.sh | bash
+```
 
-# Homebrew (https://brew.sh) und Ansible. Die „Next steps“ des Installers überspringen: den Eintrag in
-# ~/.zprofile schreibt das Playbook (eigener Block), hier reicht Homebrew im aktuellen Terminal.
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-eval "$(/opt/homebrew/bin/brew shellenv)"
-brew install ansible
+`bootstrap.sh` fragt einmal nach dem sudo-Passwort und installiert dann:
+1. die Command Line Tools (ohne Dialog);
+2. Homebrew;
+3. dieses Repo nach `~/dev/ansible-macos-playbook`;
 
-# Playbook und Abhängigkeiten
-git clone https://github.com/kinglouie/ansible-macos-playbook.git ~/dev/ansible-macos-playbook
-cd ~/dev/ansible-macos-playbook
+und startet danach den ersten Lauf mit `dotmac run`. Am Ende zeigt `dotmac`, was noch von Hand zu tun ist
+(Abmelden, Freigaben für yabai und skhd …), siehe [Nach dem Lauf](docs/manuelle-schritte.md#nach-dem-lauf).
+
+## dotmac
+
+Das Repo bleibt in `~/dev/ansible-macos-playbook` und wird dort weiter angepasst. Bedient wird es mit `dotmac`
+(`scripts/dotmac`, das Playbook verlinkt es nach `~/.local/bin`):
+
+| Befehl | Was |
+|---|---|
+| `dotmac run [tags…]` | Playbook auf diesem Mac ausführen (mit `--diff`), danach offene Punkte zeigen |
+| `dotmac check [tags…]` | nur anzeigen, was sich ändern würde (`--check`) |
+| `dotmac doctor` | offene manuelle Schritte (SSH, SIP, Boot-Argument, Abmelden, Freigaben für yabai und skhd, ddev-CA) und Stand von Playbook und Dotfiles (nicht committet, nicht gepusht, nicht gepullt) |
+| `dotmac update` | Playbook pullen, Collections neu installieren |
+| `dotmac upgrade` | `brew upgrade` und `mas upgrade`. Apps, die sich selbst aktualisieren (iTerm2, Chrome, VS Code …), lässt Homebrew dabei aus |
+| `dotmac vm reset [snapshot]` | Test-VM zurücksetzen |
+| `dotmac vm setup [--wm]` | neue Test-VM einrichten, Snapshots anlegen ([Test-VM](docs/test-vm.md)) |
+| `dotmac vm backup [list \| restore …]` | Test-VM komplett sichern bzw. zurückspielen |
+
+`dotmac` installiert vorher fehlende Abhängigkeiten (Ansible, Collections) und fragt einmal nach dem sudo-Passwort.
+Jeder Lauf landet zusätzlich in `~/Library/Logs/dotmac/`. Ansible-Optionen nach `--`, z. B.
+`dotmac run macos -- -v`.
+
+Ohne `dotmac` geht es auch direkt:
+
+```sh
 ansible-galaxy collection install -r requirements.yml -p ~/.ansible/collections
-
-# Lauf auf diesem Mac
 ansible-playbook -i inventories/local.yml main.yml --diff
 ```
 
-Das Playbook fragt zu Beginn nach dem sudo-Passwort. Nicht `-K` verwenden: damit kommt das Passwort bei Casks mit
-`.pkg`-Installer nicht an. Danach einmal ab- und wieder anmelden und die Freigaben für yabai und skhd erteilen,
-siehe [Nach dem Lauf](docs/manuelle-schritte.md#nach-dem-lauf).
-
-Ohne `-i inventories/local.yml` läuft das Playbook gegen die Test-VM (Standard in `ansible.cfg`).
+Dann fragt das Playbook selbst nach dem sudo-Passwort. Nicht `-K` verwenden: damit kommt das Passwort bei Casks mit
+`.pkg`-Installer nicht an. Ohne `-i inventories/local.yml` läuft das Playbook gegen die Test-VM (Standard in
+`ansible.cfg`).
 
 ## Anpassen
 
@@ -69,18 +88,19 @@ Pakete im eigenen Task, nicht über die Basisliste. Welche Einstellungen es gibt
 
 ## Nur einzelne Teile ausführen
 
-Jeder Schritt hat einen eigenen Tag: `homebrew`, `dotfiles`, `neovim`, `mas`, `zsh`, `node`, `iterm2`, `vscode`,
-`window-manager`, `ddev`, `quarantine`, `macos`. Dazu `packages` (alles Installieren) und `config` (Dotfiles und
-macOS-Einstellungen).
+Jeder Schritt hat einen eigenen Tag: `homebrew`, `dotmac`, `dotfiles`, `neovim`, `mas`, `zsh`, `node`, `iterm2`, `vscode`,
+`window-manager`, `ddev`, `quarantine`, `macos`. Dazu `packages` (alles Installieren) und `config` (dotmac,
+Dotfiles und macOS-Einstellungen).
 
 ```sh
-ansible-playbook -i inventories/local.yml main.yml --diff --tags macos
-ansible-playbook -i inventories/local.yml main.yml --diff --check     # nur anzeigen, was sich ändern würde
+dotmac run macos
+dotmac check window-manager zsh     # nur anzeigen, was sich ändern würde
 ```
 
 ## Testen in der VM
 
 Getestet wird in einer UTM-VM mit macOS 27 (`playbook-testing.local`, Benutzer `user`, sudo ohne Passwort).
+Wie sie entsteht und wie man sie sichert: [Test-VM](docs/test-vm.md) (`dotmac vm setup`, `dotmac vm backup`).
 `scripts/vm-reset.sh` setzt sie auf einen Snapshot zurück und wartet, bis SSH wieder geht:
 
 | Snapshot | Stand |
@@ -92,8 +112,19 @@ Getestet wird in einer UTM-VM mit macOS 27 (`playbook-testing.local`, Benutzer `
 übergibt das sudo-Passwort der VM:
 
 ```sh
-scripts/vm-reset.sh && ansible-playbook main.yml --diff -e @tests/vm-klein.yml
-scripts/vm-reset.sh WM && ansible-playbook main.yml --diff -e @tests/vm-klein.yml --tags window-manager
+dotmac vm reset && dotmac run --vm --small
+dotmac vm reset WM && dotmac run --vm --small window-manager
+```
+
+`bootstrap.sh` lässt sich in der VM ohne Push testen: Arbeitskopie hineinkopieren, das Skript lässt einen
+vorhandenen Ordner in Ruhe. `./collections` mit aufgelöstem Symlink mitkopieren, sonst nimmt die VM die Collection
+von GitHub statt der lokalen.
+
+```sh
+dotmac vm reset
+rsync -a --exclude .ansible --exclude collections ./ user@playbook-testing.local:dev/ansible-macos-playbook/
+rsync -a --copy-links --exclude .git ./collections/ user@playbook-testing.local:dev/ansible-macos-playbook/collections/
+ssh -t user@playbook-testing.local 'bash ~/dev/ansible-macos-playbook/bootstrap.sh --small'
 ```
 
 Snapshots nur mit ausgeschalteter VM anlegen (ohne Arbeitsspeicher). SIP steckt zum Teil im NVRAM der VM, und das

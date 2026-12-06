@@ -1,0 +1,362 @@
+#!/bin/bash
+# dotmac: Bedienung des macOS-Playbooks. Liegt im Repo unter scripts/, das Playbook verlinkt es nach ~/.local/bin.
+# Hilfe: dotmac help
+#
+# Läuft mit dem bash 3.2 von macOS (keine Arrays per mapfile, leere Arrays nur mit ${a[@]+…}).
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+STATE_DIR="$HOME/.local/state/dotmac"
+LOG_DIR="$HOME/Library/Logs/dotmac"
+DOCS="docs/manuelle-schritte.md"
+export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:$PATH"
+
+if [[ -t 1 ]]; then
+  C_OK=$'\033[32m' C_ERR=$'\033[31m' C_WARN=$'\033[33m' C_DIM=$'\033[2m' C_BOLD=$'\033[1m' C_OFF=$'\033[0m'
+else
+  C_OK="" C_ERR="" C_WARN="" C_DIM="" C_BOLD="" C_OFF=""
+fi
+
+step() { printf '\n%s==> %s%s\n' "$C_BOLD" "$*" "$C_OFF"; }
+die() { printf '%sFehler:%s %s\n' "$C_ERR" "$C_OFF" "$*" >&2; exit 1; }
+
+usage() {
+  cat <<EOF
+dotmac: richtet diesen Mac mit dem Playbook in $REPO_DIR ein.
+
+  dotmac run [tags…] [optionen] [-- ansible-optionen]   Playbook ausführen (mit --diff)
+  dotmac check [tags…] [optionen]                       nur anzeigen, was sich ändern würde (--check)
+  dotmac doctor                                         offene manuelle Schritte und Stand der Repos
+  dotmac update                                         Repo pullen, Collections neu installieren
+  dotmac upgrade                                        Homebrew- und App-Store-Pakete aktualisieren
+  dotmac vm reset [snapshot]                            Test-VM zurücksetzen (Standard: Base-SIP)
+  dotmac vm setup [--wm]                                neue Test-VM einrichten, Snapshots anlegen (docs/test-vm.md)
+  dotmac vm backup [list | restore <sicherung>]         Test-VM komplett sichern bzw. zurückspielen
+
+Optionen für run/check:
+  --vm      gegen die Test-VM statt gegen diesen Mac
+  --small   kleine Paketliste aus tests/vm-klein.yml (keine großen Downloads)
+
+Beispiel: dotmac run macos -- -v   (mehrere Tags: dotmac run zsh node)
+EOF
+  list_tags
+}
+
+# Tags aus main.yml, in der Reihenfolge der Schritte im Playbook. Gruppen (packages, config) erkennt die Funktion daran, dass
+# sie zusammen mit mehreren anderen Tags vorkommen.
+list_tags() {
+  command -v ansible-playbook >/dev/null || { printf '\nTags: erst nach dem ersten Lauf (Ansible fehlt noch).\n'; return; }
+  (cd "$REPO_DIR" && ansible-playbook -i inventories/local.yml main.yml --list-tasks -e ansible_become_password= 2>/dev/null) |
+    /usr/bin/python3 -c '
+import re, signal, sys
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+last, partners = {}, {}
+for i, line in enumerate(sys.stdin):
+    m = re.search(r"TAGS: \[([^]]*)\]", line)
+    if not m:
+        continue
+    tags = [t.strip() for t in m.group(1).split(",") if t.strip() and t.strip() != "always"]
+    for t in tags:
+        last[t] = i
+        partners.setdefault(t, set()).update(x for x in tags if x != t)
+# Nach dem letzten Task sortieren: die Pre-Tasks tragen schon den Tag macos, der eigentliche Schritt kommt zuletzt.
+order = sorted(last, key=last.get)
+groups = [t for t in order if len(partners[t]) > 1]
+single = [t for t in order if t not in groups]
+print("\nTags (Reihenfolge wie im Playbook):")
+print("  " + " ".join(single))
+for g in groups:
+    print("  " + g + ": " + " ".join(t for t in single if g in partners[t]))
+'
+}
+
+# --- Abhängigkeiten -------------------------------------------------------------------------------------------
+
+ensure_deps() {
+  [[ -x /opt/homebrew/bin/brew ]] || die "Homebrew fehlt. Erst bootstrap.sh ausführen (siehe README)."
+  if ! command -v ansible-playbook >/dev/null; then
+    step "Ansible installieren"
+    brew install --yes ansible   # ohne Rückfrage (Homebrew fragt sonst im Terminal)
+  fi
+  # Collections nur neu installieren, wenn requirements.yml neuer ist als beim letzten Mal.
+  local stamp="$STATE_DIR/collections.stamp"
+  if [[ ! -f "$stamp" || "$REPO_DIR/requirements.yml" -nt "$stamp" ]]; then
+    install_collections
+  fi
+}
+
+# Immer nach ~/.ansible/collections, nie nach ./collections: dort liegt beim Entwickeln der Symlink auf die
+# Collection kinglouie.macos (und hat Vorrang, siehe collections_path in ansible.cfg).
+install_collections() {
+  step "Collections installieren"
+  (cd "$REPO_DIR" && ansible-galaxy collection install -r requirements.yml -p ~/.ansible/collections "$@")
+  mkdir -p "$STATE_DIR"
+  touch "$STATE_DIR/collections.stamp"
+}
+
+# --- sudo-Passwort --------------------------------------------------------------------------------------------
+
+# Schreibt das Passwort in eine Datei (0600), die ansible-playbook mit -e @datei liest. Auf der Kommandozeile
+# (-e ansible_become_password=…) stünde es in ps. Ersetzt zugleich das vars_prompt aus main.yml.
+BECOME_FILE=""
+cleanup() { [[ -n "$BECOME_FILE" ]] && rm -f "$BECOME_FILE"; return 0; }
+trap cleanup EXIT
+
+become_file() {
+  local pw=""
+  if [[ -n "${DOTMAC_BECOME_PASSWORD+x}" ]]; then
+    pw="$DOTMAC_BECOME_PASSWORD"         # von bootstrap.sh
+  elif [[ "$1" == local ]] && ! sudo -k -n true 2>/dev/null; then
+    read -rsp "sudo-Passwort: " pw </dev/tty
+    echo
+    printf '%s\n' "$pw" | sudo -S -k -v -p '' 2>/dev/null || die "Falsches sudo-Passwort."
+  fi
+  # In der VM ist sudo ohne Passwort eingerichtet (mit --small kommt es aus tests/vm-klein.yml).
+  BECOME_FILE="$(mktemp "${TMPDIR:-/tmp}/dotmac.XXXXXX")"
+  chmod 600 "$BECOME_FILE"
+  printf '%s' "$pw" | /usr/bin/python3 -c \
+    'import json, sys; print(json.dumps({"ansible_become_password": sys.stdin.read()}))' >"$BECOME_FILE"
+}
+
+# --- run / check ----------------------------------------------------------------------------------------------
+
+cmd_run() {
+  local mode="$1"; shift
+  local target=local small=false tags="" extra=()
+  while (($#)); do
+    case "$1" in
+      --vm) target=vm ;;
+      --small) small=true ;;
+      --) shift; extra=("$@"); break ;;
+      -*) die "Unbekannte Option $1 (Ansible-Optionen nach --)." ;;
+      *) tags="${tags:+$tags,}$1" ;;
+    esac
+    shift
+  done
+
+  ensure_deps
+  [[ "$target" == local ]] && preflight
+  become_file "$target"
+
+  local args=(-i "inventories/$target.yml" main.yml --diff -e "@$BECOME_FILE")
+  [[ "$mode" == check ]] && args+=(--check)
+  [[ -n "$tags" ]] && args+=(--tags "$tags")
+  $small && args+=(-e @tests/vm-klein.yml)
+  args+=(${extra[@]+"${extra[@]}"})
+
+  mkdir -p "$LOG_DIR" "$STATE_DIR"
+  local log
+  log="$LOG_DIR/$(date +%Y-%m-%d_%H%M%S)-$mode${tags:+-${tags//,/_}}.log"
+  step "ansible-playbook ${args[*]/$BECOME_FILE/<sudo-passwort>}"
+  local rc=0
+  # pipefail: rc ist der von ansible-playbook, nicht der von tee.
+  (cd "$REPO_DIR" && ansible-playbook "${args[@]}") 2>&1 | tee "$log" || rc=$?
+  printf '%sLog: %s%s\n' "$C_DIM" "$log" "$C_OFF"
+
+  # Für doctor: wann zuletzt etwas geändert wurde (manche Änderungen wirken erst nach dem Abmelden).
+  if [[ "$mode" == run && "$target" == local ]] && grep -Eq 'changed=[1-9]' "$log"; then
+    date +%s >"$STATE_DIR/last-change"
+  fi
+
+  if [[ "$target" == local ]]; then
+    step "Offene Punkte"
+    doctor short
+  fi
+  return "$rc"
+}
+
+# Vor dem Lauf auf diesem Mac: Warnungen, kein Abbruch.
+preflight() {
+  if ! nc -z -G 1 localhost 22 >/dev/null 2>&1; then
+    warn "Entfernte Anmeldung (SSH) ist aus. Die macOS-Einstellungen prüfen das und schlagen fehl." \
+      "$DOCS → Entfernte Anmeldung (SSH) einschalten"
+  fi
+  if ! sip_partial; then
+    warn "SIP ist noch an. yabai läuft dann ohne Scripting Addition." "$DOCS → SIP teilweise abschalten"
+  fi
+}
+
+# --- doctor ---------------------------------------------------------------------------------------------------
+
+SHORT=false
+N_OPEN=0
+# Zeile mit Symbol, optional darunter eingerückte Details (auch mehrzeilig).
+line() {
+  printf '  %s%s%s %s\n' "$1" "$2" "$C_OFF" "$3"
+  [[ -z "${4:-}" ]] || printf '%s\n' "$4" | sed "s/^/    $C_DIM/; s/\$/$C_OFF/"
+}
+ok() { $SHORT || line "$C_OK" ✓ "$1"; }
+fail() { N_OPEN=$((N_OPEN + 1)); line "$C_ERR" ✗ "$1" "${2:-}"; }
+warn() { line "$C_WARN" ! "$1" "${2:-}"; }
+info() { $SHORT || printf '  %s·%s %s\n' "$C_DIM" "$C_OFF" "$1"; }
+section() { $SHORT || printf '\n%s%s%s\n' "$C_BOLD" "$1" "$C_OFF"; }
+
+sip_partial() {
+  local s
+  s="$(csrutil status 2>/dev/null)"
+  grep -q 'Filesystem Protections: disabled' <<<"$s" &&
+    grep -q 'Debugging Restrictions: disabled' <<<"$s" &&
+    grep -q 'NVRAM Protections: disabled' <<<"$s"
+}
+
+# Commits vor/hinter dem Upstream und geänderte Dateien. $1 = Name, Rest = git-Befehl (git -C … oder yadm).
+check_git() {
+  local name="$1"; shift
+  local changes counts ahead behind
+  GIT_TERMINAL_PROMPT=0 "$@" fetch --quiet >/dev/null 2>&1 || warn "$name: fetch fehlgeschlagen (offline?)"
+  changes="$("$@" status --porcelain --untracked-files=no 2>/dev/null || true)"
+  counts="$("$@" rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null || echo "0 0")"
+  behind="${counts%%[[:space:]]*}"
+  ahead="${counts##*[[:space:]]}"
+  if [[ -n "$changes" ]]; then
+    fail "$name: nicht committete Änderungen" "$changes"
+  fi
+  [[ "$ahead" == 0 ]] || fail "$name: $ahead Commit(s) nicht gepusht"
+  [[ "$behind" == 0 ]] || fail "$name: $behind Commit(s) auf origin noch nicht gepullt" "dotmac update"
+  [[ -n "$changes" || "$ahead" != 0 || "$behind" != 0 ]] || ok "$name: sauber und aktuell"
+}
+
+doctor() {
+  [[ "${1:-}" == short ]] && SHORT=true
+  N_OPEN=0
+
+  section "Vor dem ersten Lauf"
+  if nc -z -G 1 localhost 22 >/dev/null 2>&1; then
+    ok "Entfernte Anmeldung (SSH) an"
+  else
+    fail "Entfernte Anmeldung (SSH) aus" "$DOCS → Entfernte Anmeldung (SSH) einschalten"
+  fi
+  if sip_partial; then
+    ok "SIP teilweise aus (Dateisystem, Debugging, NVRAM)"
+  else
+    fail "SIP ist an, yabai läuft ohne Scripting Addition" "$DOCS → SIP teilweise abschalten"
+  fi
+  local nvram_args active_args
+  nvram_args="$(nvram boot-args 2>/dev/null || true)"
+  active_args="$(sysctl -n kern.bootargs 2>/dev/null || true)"
+  if [[ "$nvram_args" != *-arm64e_preview_abi* ]]; then
+    sip_partial && fail "Boot-Argument -arm64e_preview_abi fehlt" "dotmac run window-manager"
+  elif [[ "$active_args" != *-arm64e_preview_abi* ]]; then
+    fail "Boot-Argument gesetzt, aber noch nicht aktiv" "Mac neu starten"
+  else
+    ok "Boot-Argument -arm64e_preview_abi aktiv"
+  fi
+
+  section "Nach dem Lauf"
+  local last_change login_time
+  if [[ -f "$STATE_DIR/last-change" ]]; then
+    last_change="$(cat "$STATE_DIR/last-change")"
+    # Anmeldezeit = Start des loginwindow dieser Sitzung.
+    login_time="$(LC_ALL=C date -j -f '%a %b %d %T %Y' \
+      "$(LC_ALL=C ps -o lstart= -p "$(pgrep -x -u "$UID" loginwindow | head -1)" | xargs)" +%s 2>/dev/null || echo 0)"
+    if ((last_change > login_time)); then
+      fail "Seit der Anmeldung hat ein Lauf etwas geändert: einmal ab- und wieder anmelden" \
+        "$DOCS → Einmal ab- und wieder anmelden (Schriften, Erscheinungsbild, Scrollen …)"
+    else
+      ok "Seit dem letzten Lauf mit Änderungen neu angemeldet"
+    fi
+  fi
+
+  if [[ -x /usr/local/bin/yabai ]]; then
+    # Ohne Freigabe für Bedienungshilfen beendet sich yabai sofort, dann antwortet es nicht.
+    if /usr/local/bin/yabai -m query --displays >/dev/null 2>&1; then
+      ok "yabai läuft (Bedienungshilfen erteilt)"
+      # Laden ist idempotent und dank der sudoers-Regel ohne Passwort möglich.
+      if sip_partial; then
+        if sudo -n /usr/local/bin/yabai --load-sa >/dev/null 2>&1; then
+          ok "yabai: Scripting Addition geladen"
+        else
+          fail "yabai: Scripting Addition lässt sich nicht laden" "Boot-Argument aktiv? sudoers-Regel aktuell? (dotmac run window-manager)"
+        fi
+      fi
+    else
+      fail "yabai läuft nicht: Bedienungshilfen erteilt?" "$DOCS → Freigaben für yabai und skhd, danach yabai --restart-service"
+    fi
+    info "Bildschirmaufnahme für yabai nicht prüfbar (für window_animation_duration, $DOCS)"
+  fi
+  if command -v skhd >/dev/null; then
+    if grep -q "state = running" <<<"$(launchctl print "gui/$UID/com.jackielii.skhd" 2>/dev/null)"; then
+      ok "skhd läuft (Bedienungshilfen prüft skhd selbst beim Start)"
+    else
+      fail "skhd läuft nicht: Bedienungshilfen erteilt?" "$DOCS → Freigaben für yabai und skhd, danach skhd --start-service"
+    fi
+  fi
+  if command -v sketchybar >/dev/null; then
+    if pgrep -x sketchybar >/dev/null; then ok "sketchybar läuft"
+    else fail "sketchybar läuft nicht" "brew services restart sketchybar"; fi
+  fi
+  if command -v mkcert >/dev/null; then
+    if security verify-cert -c "$(mkcert -CAROOT)/rootCA.pem" >/dev/null 2>&1; then
+      ok "ddev: lokale CA im System-Schlüsselbund"
+    else
+      fail "ddev: lokale CA nicht vertraut" "mkcert -install im Terminal ausführen und bestätigen"
+    fi
+  fi
+  info "Mitteilungen pro App nicht prüfbar (von Hand in Systemeinstellungen → Mitteilungen)"
+
+  section "Repos"
+  check_git "Playbook" git -C "$REPO_DIR"
+  if [[ "$(git -C "$REPO_DIR" remote get-url origin 2>/dev/null)" == https://* ]]; then
+    info "Playbook: Remote ist HTTPS. Für Pushes per SSH: git -C $REPO_DIR remote set-url origin git@github.com:kinglouie/ansible-macos-playbook.git"
+  fi
+  if command -v yadm >/dev/null && [[ -d "$HOME/.local/share/yadm/repo.git" ]]; then
+    check_git "Dotfiles (yadm)" yadm
+  fi
+
+  if $SHORT && ((N_OPEN == 0)); then
+    printf '  %s✓%s nichts offen\n' "$C_OK" "$C_OFF"
+  fi
+  $SHORT || printf '\n'
+}
+
+# --- update / upgrade / vm ------------------------------------------------------------------------------------
+
+cmd_update() {
+  step "Playbook pullen"
+  if [[ -n "$(git -C "$REPO_DIR" status --porcelain --untracked-files=no)" ]]; then
+    warn "Nicht committete Änderungen im Playbook, pull übersprungen."
+  else
+    git -C "$REPO_DIR" pull --ff-only
+  fi
+  if [[ -L "$REPO_DIR/collections/ansible_collections/kinglouie/macos" ]]; then
+    info "kinglouie.macos kommt aus dem Dev-Symlink in ./collections, die installierte Version wird nicht genutzt."
+  fi
+  install_collections --force
+}
+
+cmd_upgrade() {
+  step "Homebrew"
+  brew update
+  brew upgrade
+  if command -v mas >/dev/null; then
+    step "App Store"
+    mas upgrade
+  fi
+}
+
+cmd_vm() {
+  case "${1:-}" in
+    reset) shift; exec "$REPO_DIR/scripts/vm-reset.sh" "$@" ;;
+    setup) shift; exec "$REPO_DIR/scripts/vm-setup.sh" "$@" ;;
+    backup) shift; exec "$REPO_DIR/scripts/vm-backup.sh" "$@" ;;
+    *) die "Unbekannt: dotmac vm ${1:-}. Möglich: reset, setup, backup (siehe dotmac help)" ;;
+  esac
+}
+
+# --- main -----------------------------------------------------------------------------------------------------
+
+main() {
+  local cmd="${1:-help}"
+  (($#)) && shift
+  case "$cmd" in
+    run | check) cmd_run "$cmd" "$@" ;;
+    doctor) doctor ;;
+    update) cmd_update ;;
+    upgrade) cmd_upgrade ;;
+    vm) cmd_vm "$@" ;;
+    help | -h | --help) usage ;;
+    *) usage >&2; exit 2 ;;
+  esac
+}
+
+main "$@"
