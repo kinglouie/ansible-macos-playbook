@@ -3,14 +3,6 @@
 Was nach dem Umbau (M1–M8) noch offen ist. Die alte Projektdatei mit Entscheidungen und Verlauf steckt in der
 Git-Historie (`git log -- rework-project.md`).
 
-## Auf diesem Mac (mh-macstudio)
-- [ ] Erster echter Lauf mit `dotmac run`. Der Probelauf zeigte 11 Änderungen: Basisliste (coreutils, curl, go,
-  grep, htop, make, php), Neovim, zsh aus Homebrew als Login-Shell, iTerm2 (Dracula als Standardprofil,
-  Update-Prüfung an), Taps vertrauen, yabai-Zertifikat, sudoers-Rechte, Software-Update.
-- [ ] Danach: Bedienungshilfen für yabai einmal aus- und wieder einschalten (neues Zertifikat in
-  `yabai.keychain-db`), altes `yabai-cert` aus dem Anmelde-Schlüsselbund löschen, einmal ab- und anmelden.
-  `dotmac doctor` zeigt, was noch offen ist.
-
 ## MacBook Pro (mh-mbp)
 - [ ] Seriennummer in `vars/macos.yml` (`macos_hostnames`) eintragen.
 - [ ] Auf dem echten Mac prüfen, was die VM nicht kann:
@@ -37,9 +29,6 @@ Git-Historie (`git log -- rework-project.md`).
 - [ ] `scripts/vm-setup.sh` mit einer frisch installierten VM testen (siehe `docs/test-vm.md`).
 - [ ] `scripts/vm-backup.sh` testen: Sicherung anlegen, `list`, `restore`. Danach eine Sicherung von `Base-SIP`
   behalten.
-
-## Einstellungen
-- [ ] Bildschirmschoner (Fliqlo): installieren und Startzeit/Modul setzen, dann prüfen.
 
 ## Collection kinglouie.macos
 - [ ] Neue Versionen: in der Collection taggen (`vX.Y.Z`, `galaxy.yml` anheben), dann `requirements.yml` hier
