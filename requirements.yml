@@ -6,7 +6,7 @@ collections:
   - name: https://github.com/kinglouie/ansible-collection-macos.git
     type: git
     # Fester Tag: ein neuer Mac bekommt genau diesen Stand. Neue Version: Tag in der Collection, dann hier anheben.
-    version: v0.1.0
+    version: v0.2.0
   # Homebrew und App Store (Roles geerlingguy.mac.homebrew und geerlingguy.mac.mas).
   - name: geerlingguy.mac
     version: ">=5.1.0,<6.0.0"

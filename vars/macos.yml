@@ -32,6 +32,7 @@ macos_settings:
     stage_manager: false
     tiling_drag_to_edge: false
     show_items: false
+    show_widgets: false
 
   spaces:
     rearrange_by_recent_use: false
@@ -97,6 +98,16 @@ macos_settings:
     show_pathbar: true
     quit_menu_item: true
     default_view_style: column
+    column_auto_size: true
+    # Seitenleiste: Favoriten in dieser Reihenfolge (Dokumente fällt raus), Benutzerordner nicht doppelt unter „Orte“
+    sidebar_favorites:
+      - ~/dev
+      - "~"
+      - ~/Downloads
+      - ~/Desktop
+      - /Applications
+      - ~/Library/Mobile Documents/com~apple~CloudDocs/Familie
+    sidebar_home_in_locations: false
     desktop_icons: { hard_drives: true, external_drives: true, servers: true, removable_media: true }
     show_library_folder: true
     show_volumes_folder: true
