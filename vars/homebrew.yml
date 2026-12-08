@@ -43,6 +43,7 @@ homebrew_cask_apps:
   - utm
   - whatsapp
   - windows-app
+  - tailscale-app
 
 # App Store: man muss im App Store angemeldet sein (geht nicht per Befehl).
 mas_upgrade_all_apps: false
