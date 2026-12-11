@@ -22,6 +22,7 @@ homebrew_installed_packages:
   - ripgrep
   - rsync
   - tree
+  - wget
 
 homebrew_cask_apps:
   - 1password
