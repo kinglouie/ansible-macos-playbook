@@ -111,6 +111,23 @@
       environment:
         KEYCHAIN: "{{ yabai_keychain }}"
 
+    # codesign findet das Zertifikat nur, wenn der Schlüsselbund in der Suchliste steht (--keychain allein reicht
+    # nicht mehr). Die vorhandenen Einträge bleiben, der yabai-Schlüsselbund kommt hinten dazu.
+    - name: yabai - Schlüsselbund in die Suchliste
+      ansible.builtin.shell: |
+        set -eu
+        list=$(security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//')
+        if printf '%s\n' "$list" | grep -qxF "$KEYCHAIN"; then echo unverändert; exit 0; fi
+        IFS=$'\n'
+        # shellcheck disable=SC2086
+        security list-keychains -d user -s $list "$KEYCHAIN"
+      args:
+        executable: /bin/bash
+      environment:
+        KEYCHAIN: "{{ yabai_keychain }}"
+      register: __yabai_search_list
+      changed_when: "'unverändert' not in __yabai_search_list.stdout"
+
     - name: yabai - Zertifikat lesen
       ansible.builtin.command:
         argv: [security, find-certificate, -c, "{{ yabai_cert_name }}", -Z, "{{ yabai_keychain }}"]
