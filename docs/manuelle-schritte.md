@@ -50,6 +50,9 @@ Einige Settings wirken erst nach dem Abmelden:
   dem Lauf noch nicht gab. Bis dahin nimmt iTerm2 eine Ersatzschrift. sketchybar startet beim ersten Anmelden
   danach manchmal noch vor den Schriften und zeigt statt der Symbole Platzhalter: dann einmal
   `brew services restart sketchybar`.
+- `keyboard.input_sources` mit EurKEY Next, wenn das Layout im selben Lauf erst installiert wurde: Das Auswählen
+  schlägt dann fehl (`TISSelectInputSource … status -50`). Abmelden, anmelden, Playbook noch einmal laufen lassen
+  (`--tags macos` reicht).
 
 ### Freigaben für yabai und skhd
 Systemeinstellungen → Datenschutz & Sicherheit (Datenschutz-Freigaben lassen sich nicht per Skript setzen):
