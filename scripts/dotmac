@@ -165,9 +165,24 @@ cmd_run() {
   return "$rc"
 }
 
+# Profil dieses Macs aus machines (vars/config.yml), leer, wenn er dort fehlt (dann fragt das Playbook).
+machine_profile() {
+  local serial
+  serial=$(ioreg -rd1 -c IOPlatformExpertDevice | sed -n 's/.*"IOPlatformSerialNumber" = "\([^"]*\)".*/\1/p')
+  sed -n "s/^  $serial:.*profile: *\([A-Za-z0-9_-]*\).*/\1/p" "$REPO_DIR/vars/config.yml"
+}
+
+# Soll SSH an sein? remote_login: true in der Basis oder im Profil. Unbekanntes Profil: ja (lieber prüfen).
+ssh_wanted() {
+  local profile
+  profile=$(machine_profile)
+  [[ -z "$profile" ]] && return 0
+  grep -qE '^[[:space:]]*remote_login: *true' "$REPO_DIR/vars/macos.yml" "$REPO_DIR/vars/profiles/$profile.yml" 2>/dev/null
+}
+
 # Vor dem Lauf auf diesem Mac: Warnungen, kein Abbruch.
 preflight() {
-  if ! nc -z -G 1 localhost 22 >/dev/null 2>&1; then
+  if ssh_wanted && ! nc -z -G 1 localhost 22 >/dev/null 2>&1; then
     warn "Entfernte Anmeldung (SSH) ist aus. Die macOS-Einstellungen prüfen das und schlagen fehl." \
       "$DOCS → Entfernte Anmeldung (SSH) einschalten"
   fi
@@ -221,7 +236,9 @@ doctor() {
   N_OPEN=0
 
   section "Vor dem ersten Lauf"
-  if nc -z -G 1 localhost 22 >/dev/null 2>&1; then
+  if ! ssh_wanted; then
+    info "Entfernte Anmeldung (SSH): im Profil $(machine_profile) nicht vorgesehen"
+  elif nc -z -G 1 localhost 22 >/dev/null 2>&1; then
     ok "Entfernte Anmeldung (SSH) an"
   else
     fail "Entfernte Anmeldung (SSH) aus" "$DOCS → Entfernte Anmeldung (SSH) einschalten"

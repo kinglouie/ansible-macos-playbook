@@ -3,12 +3,6 @@
 # Nur was hier steht, wird gesetzt. Alle Settings mit Werten und Beispielen:
 # roles/settings/README.md der Collection.
 
-# Hostname nach Seriennummer. Rechner, die hier fehlen (z. B. die Test-VM), behalten ihren Namen.
-# Seriennummer: ioreg -rd1 -c IOPlatformExpertDevice | grep IOPlatformSerialNumber
-macos_hostnames:
-  HW7NQN79MD: mh-macstudio
-  # <Seriennummer>: mh-mbp
-
 macos_settings:
   appearance:
     style: dark
@@ -66,7 +60,6 @@ macos_settings:
     natural_scrolling: false
 
   system:
-    remote_login: true
     quarantine: false
     dsstore_on_network: false
     dsstore_on_usb: false

@@ -20,19 +20,78 @@
     PATH: "/opt/homebrew/bin:/opt/homebrew/sbin:{{ ansible_facts.env.PATH | default('/usr/bin:/bin:/usr/sbin:/sbin') }}"
 
   pre_tasks:
+    # Rechner und Profil (tags: always, damit z. B. --tags homebrew auch die Pakete des Profils bekommt).
+    # Das Profil kommt aus -e machine_profile=…, sonst aus machines (vars/config.yml), sonst wird gefragt.
     - name: Seriennummer lesen
       ansible.builtin.command: ioreg -rd1 -c IOPlatformExpertDevice
       register: __ioreg
       changed_when: false
       check_mode: false
-      tags: [config, macos]
+      tags: always
 
-    - name: Hostname nach Seriennummer setzen
+    - name: Rechner bestimmen
       ansible.builtin.set_fact:
-        macos_settings: "{{ macos_settings | combine({'system': {'hostname': macos_hostnames[__serial]}}, recursive=true) }}"
+        machine_serial: "{{ __serial }}"
+        machine: "{{ machines[__serial] | default({}) }}"
+        machine_profiles: "{{ query('fileglob', playbook_dir ~ '/vars/profiles/*.yml') | map('basename')
+          | map('regex_replace', '\\.yml$', '') | sort }}"
       vars:
         __serial: "{{ __ioreg.stdout | regex_search('\"IOPlatformSerialNumber\" = \"([^\"]+)\"', '\\1') | first }}"
-      when: __serial in macos_hostnames
+      tags: always
+
+    - name: Profil abfragen (Rechner nicht in machines)
+      ansible.builtin.pause:
+        prompt: |-
+          Rechner {{ machine_serial }} steht nicht in machines (vars/config.yml).
+          Damit die Frage künftig entfällt, dort eintragen: {{ machine_serial }}: { hostname: …, profile: … }
+          Profil ({{ machine_profiles | join(', ') }})
+      register: __profile_input
+      when: machine_profile is not defined and machine.profile is not defined
+      tags: always
+
+    - name: Profil festhalten
+      ansible.builtin.set_fact:
+        machine_profile: "{{ machine_profile | default(machine.profile)
+          | default(__profile_input.user_input | default('') | trim) }}"
+      tags: always
+
+    - name: Profil prüfen
+      ansible.builtin.assert:
+        that: machine_profile in machine_profiles
+        fail_msg: >-
+          Unbekanntes Profil „{{ machine_profile }}“ (vorhanden: {{ machine_profiles | join(', ') }}).
+          Rechner {{ machine_serial }} in machines (vars/config.yml) eintragen oder -e machine_profile=… mitgeben.
+        quiet: true
+      tags: always
+
+    - name: Profil anzeigen
+      ansible.builtin.debug:
+        msg: "Profil {{ machine_profile }}{{ ', Hostname ' ~ machine.hostname if machine.hostname is defined else '' }}"
+      tags: always
+
+    # Unter dem Namen profile, damit die Variablen die Basis nicht ersetzen.
+    - name: Profil laden
+      ansible.builtin.include_vars:
+        file: "vars/profiles/{{ machine_profile }}.yml"
+        name: profile
+      tags: always
+
+    # Gleichnamige Variablen: Listen werden an die Basis angehängt, Dicts mit ihr zusammengeführt.
+    - name: Profil mit der Basis zusammenführen
+      ansible.builtin.set_fact:
+        "{{ item.key }}": >-
+          {{ (lookup('vars', item.key, default={}) | combine(item.value, recursive=true))
+             if item.value is mapping
+             else (lookup('vars', item.key, default=[]) + item.value) | unique }}
+      loop: "{{ profile | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      tags: always
+
+    - name: Hostname setzen
+      ansible.builtin.set_fact:
+        macos_settings: "{{ macos_settings | combine({'system': {'hostname': machine.hostname}}, recursive=true) }}"
+      when: machine.hostname is defined
       tags: [config, macos]
 
   # Alles als Tasks in fester Reihenfolge: erst installieren, dann konfigurieren.

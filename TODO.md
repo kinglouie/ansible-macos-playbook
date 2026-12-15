@@ -4,7 +4,7 @@ Was nach dem Umbau (M1–M8) noch offen ist. Die alte Projektdatei mit Entscheid
 Git-Historie (`git log -- rework-project.md`).
 
 ## MacBook Pro (mh-mbp)
-- [ ] Seriennummer in `vars/macos.yml` (`macos_hostnames`) eintragen.
+- [ ] Seriennummer in `vars/config.yml` (`machines`) eintragen.
 - [ ] Auf dem echten Mac prüfen, was die VM nicht kann:
   - Mail: nach Konversationen gruppiert (`mail.threading`), Adresse kopieren ohne Namen
     (`mail.copy_addresses_with_name: false`)

@@ -1,5 +1,6 @@
 ---
 # Homebrew-Basisliste (Role geerlingguy.mac.homebrew) und App Store (Role geerlingguy.mac.mas).
+# Gilt für alle Rechner, vars/profiles/<profil>.yml ergänzt sie.
 # Pakete, die konfiguriert werden müssen, installiert ihr eigenes Task-File (tasks/<tool>.yml).
 
 homebrew_use_brewfile: false
@@ -27,17 +28,13 @@ homebrew_installed_packages:
 homebrew_cask_apps:
   - 1password
   - 1password-cli
-  - blender
   - claude-code
   - eurkey-next
   - figma
   - font-fira-code-nerd-font
   - font-fira-mono-nerd-font
   - google-chrome
-  - microsoft-excel
   - microsoft-teams
-  - microsoft-word
-  - onedrive
   - orbstack
   - slack
   - transmit

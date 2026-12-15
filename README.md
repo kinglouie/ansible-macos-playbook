@@ -78,9 +78,10 @@ Dann fragt das Playbook selbst nach dem sudo-Passwort. Nicht `-K` verwenden: dam
 
 | Datei | Inhalt |
 |---|---|
-| `vars/homebrew.yml` | Basisliste: Taps, Formeln, Casks, App-Store-Apps |
-| `vars/config.yml` | Dotfiles-Repo, VS-Code-Extensions, yabai-Fork |
-| `vars/macos.yml` | macOS-Einstellungen, Hostnamen je Seriennummer |
+| `vars/homebrew.yml` | Basisliste für alle Rechner: Taps, Formeln, Casks, App-Store-Apps |
+| `vars/profiles/<profil>.yml` | Ergänzt die Basis je Profil (gleiche Variablennamen: Listen werden angehängt, Dicts zusammengeführt) |
+| `vars/config.yml` | Rechner (Hostname und Profil je Seriennummer), Dotfiles-Repo, VS-Code-Extensions, yabai-Fork |
+| `vars/macos.yml` | macOS-Einstellungen |
 
 Werkzeuge mit eigener Konfiguration (zsh, Node, iTerm2, VS Code, Neovim, Window-Manager, ddev) installieren ihre
 Pakete im eigenen Task, nicht über die Basisliste. Welche Einstellungen es gibt, steht im

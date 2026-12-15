@@ -6,6 +6,7 @@ Was das Playbook nicht selbst erledigen kann, mit Grund. Reihenfolge wie bei der
 ## Vor dem ersten Lauf
 
 ### Entfernte Anmeldung (SSH) einschalten
+Nur auf Rechnern, deren Profil `system.remote_login: true` setzt (home, nicht exportarts):
 Systemeinstellungen → Allgemein → Teilen → **Entfernte Anmeldung** einschalten.
 
 Grund: `systemsetup -setremotelogin` braucht unter macOS 27 Festplattenvollzugriff, auch mit sudo. Den müsste die

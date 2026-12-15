@@ -1,6 +1,14 @@
 ---
 # Allgemeine Variablen des Playbooks (außer macOS-Einstellungen, die stehen in vars/macos.yml).
 
+# Rechner nach Seriennummer: Hostname (optional) und Profil (eine Datei in vars/profiles/).
+# Für Rechner, die hier fehlen (z. B. die Test-VM), fragt das Playbook nach dem Profil (oder -e machine_profile=…).
+# Seriennummer: ioreg -rd1 -c IOPlatformExpertDevice | grep IOPlatformSerialNumber
+machines:
+  HW7NQN79MD: { hostname: mh-macstudio, profile: home }
+  XL4P2F9FG6: { hostname: mh-mbp-exportarts, profile: exportarts }
+  # <Seriennummer>: { hostname: mh-mbp, profile: home }
+
 # Dotfiles mit yadm (https://yadm.io). Leer lassen, um den Schritt zu überspringen.
 dotfiles_repo_url: https://github.com/kinglouie/dotfiles.git
 

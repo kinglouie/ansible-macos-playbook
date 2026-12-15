@@ -1,0 +1,14 @@
+---
+# Profil home: ergänzt die Basis (vars/*.yml). Gleiche Variablennamen wie dort:
+# Listen werden angehängt, Dicts zusammengeführt.
+
+homebrew_cask_apps:
+  - blender
+  - microsoft-excel
+  - microsoft-word
+  - onedrive
+
+macos_settings:
+  system:
+    # SSH an (auf dem Arbeitsrechner nicht). Das Playbook prüft nur, einschalten von Hand: docs/manuelle-schritte.md
+    remote_login: true

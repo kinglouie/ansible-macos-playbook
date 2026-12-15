@@ -1,0 +1,3 @@
+---
+# Profil exportarts (Arbeitsrechner): ergänzt die Basis (vars/*.yml). Gleiche Variablennamen wie dort:
+# Listen werden angehängt, Dicts zusammengeführt.

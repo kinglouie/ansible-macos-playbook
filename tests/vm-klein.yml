@@ -5,6 +5,8 @@
 
 # sudo-Passwort der Test-VM. Als Extra-Variable übergeben, entfällt die Frage aus main.yml.
 ansible_become_password: password
+# Die VM steht nicht in machines (vars/config.yml): Profil vorgeben, sonst fragt das Playbook.
+machine_profile: home
 
 homebrew_taps: []
 homebrew_installed_packages: [tree]
